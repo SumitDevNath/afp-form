@@ -504,20 +504,19 @@ export interface AFPSuspectedDiagnosisOption {
   label: string;
 }
 
-/** Source: supplied AFP differential-diagnosis diagram. */
 export const AFP_SUSPECTED_DIAGNOSIS_OPTIONS: AFPSuspectedDiagnosisOption[] = [
-  { value: "Polio", label: "Polio" },
-  { value: "GBS", label: "GBS" },
-  { value: "TM", label: "TM" },
+  { value: "Polio", label: "Poliomyelitis (Polio)" },
+  { value: "GBS", label: "Guillain–Barré Syndrome (GBS)" },
+  { value: "TM", label: "Transverse Myelitis (TM)" },
   { value: "Encephalitis", label: "Encephalitis" },
   { value: "Meningitis", label: "Meningitis" },
   { value: "Enterovirus", label: "Enterovirus" },
-  { value: "Eco virus", label: "Eco virus" },
-  { value: "Traumatic neuritis", label: "Traumatic neuritis" },
+  { value: "Eco virus", label: "Echovirus" },
+  { value: "Traumatic neuritis", label: "Traumatic Neuritis" },
   { value: "Tumor", label: "Tumor" },
-  { value: "Paralytic disease", label: "Paralytic disease" },
-  { value: "Diphtheria neuropathy", label: "Diphtheria neuropathy" },
-  { value: "Other", label: "Other" },
+  { value: "Paralytic disease", label: "Paralytic Disease" },
+  { value: "Diphtheria neuropathy", label: "Diphtheritic Neuropathy" },
+  { value: "Other", label: "Other (Specify)" },
 ];
 
 export type AFPFormUpdater = (previous: AFPFormData) => AFPFormData;
@@ -692,15 +691,6 @@ export function getAFPOnsetGuidance(
 // ===== Merged source: afpFacilities.ts =====
 export const AFP_OTHER_FACILITY_VALUE = "__other__";
 
-/**
- * Development-only placeholder facilities.
- *
- * These do NOT represent backend data.
- *
- * The senior developer can replace these
- * by passing `facilityOptions` to
- * <AFPInvestigationForm />.
- */
 export const AFP_DEMO_FACILITY_OPTIONS: AFPFacilityOption[] = [
   {
     value: "demo_facility_1",
@@ -761,11 +751,11 @@ export const FIRST_CONTACT_CATEGORY_OPTIONS: {
   },
   {
     value: "HA",
-    label: "HA",
+    label: "Health Assistant (HA)",
   },
   {
     value: "FWA",
-    label: "FWA",
+    label: "Family Welfare Assistant (FWA)",
   },
   {
     value: "Other",
@@ -2480,10 +2470,6 @@ function AdditionalInformationSection() {
 
   const [explanationTouched, setExplanationTouched] = useState(false);
 
-  // =========================================================
-  // EXISTING CONTEXT UPDATE FUNCTIONS — UNCHANGED
-  // =========================================================
-
   const updateAdditional = (
     updater: (previous: AFPAdditionalInformation) => AFPAdditionalInformation,
   ) => {
@@ -4009,6 +3995,15 @@ function PreviousHealthcareContactsSection({
         <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) uppercase leading-6 text-[#173b69]">
           History of Previous Contacts with Health Care Providers After Date of
           Paralysis Onset
+          <Typography
+            sx={{
+              fontSize: AFP_FONT_SIZE.contactFieldLabel,
+              fontStyle: "italic",
+              color: "#617996",
+            }}
+          >
+            Start from most recent contracts and proceed accordingly.
+          </Typography>
         </h2>
       </div>
 
@@ -4044,14 +4039,6 @@ function PreviousHealthcareContactsSection({
             >
               + Add more contacts
             </Button>
-            <Typography
-              sx={{
-                fontSize: AFP_FONT_SIZE.contactFieldLabel,
-                color: "#617996",
-              }}
-            >
-              start from most recent contracts and proceed accordingly.
-            </Typography>
           </div>
 
           {/* CONTACT LIST — RESPONSIVE GRID */}
@@ -4344,18 +4331,12 @@ const sides_Reflexes = [
   },
 ] as const;
 
-// =========================================================
-// SHARED STYLING — UNCHANGED
-// =========================================================
-
 const attachedLabelClass =
   "mb-0 block whitespace-nowrap px-1 py-0 text-center text-(length:--afp-font-size-reflex-diagram-label) font-(--afp-font-weight-reflex-diagram-label) leading-[11px] text-[#173b69]";
 
 const mobileLabelClass =
   "text-(length:--afp-font-size-reflex-mobile-field-label) font-(--afp-font-weight-reflex-mobile-field-label) text-[#173b69]";
 
-// The dropdown row may be offset from its anatomical site so its label and
-// adjacent rows remain readable. The matching SVG connector joins those points.
 function getDropdownTop(dropdownY: number): number {
   const diagramScale =
     REFLEX_DIAGRAM_LAYOUT.width / REFLEX_DIAGRAM_LAYOUT.viewBoxWidth;
@@ -4427,7 +4408,7 @@ function ReflexField(props: ReflexFieldProps) {
       }
     >
       {/* Reflex Muscle label showing */}
-      <FieldLabel fieldId={fieldId} className={`${labelClass} hidden`}>
+      <FieldLabel fieldId={fieldId} className={labelClass}>
         {/* <FieldLabel
         fieldId={fieldId}
         className={connectedMobile ? labelClass : `${labelClass} hidden`}
@@ -4474,10 +4455,6 @@ function ReflexesSection() {
 
   const reflexes = data.clinicalExamination.reflexes;
 
-  // =======================================================
-  // EXISTING CONTEXT FUNCTIONS — UNCHANGED
-  // =======================================================
-
   const updateScore = (field: ReflexScoreField, value: ReflexScoreCode) => {
     updateData((previous) => ({
       ...previous,
@@ -4510,10 +4487,6 @@ function ReflexesSection() {
     }));
   };
 
-  // =======================================================
-  // UI — UPDATED ANATOMICAL DIAGRAM; OTHER SECTIONS UNCHANGED
-  // =======================================================
-
   return (
     <div className="min-w-0 rounded-xl border border-[#d9e5f1] bg-[#f8fbff] p-2 sm:p-2">
       <h3 className="m-0 mb-4 text-(length:--afp-font-size-panel-heading) font-(--afp-font-weight-panel-heading) text-[#173b69]">
@@ -4524,13 +4497,10 @@ function ReflexesSection() {
       <div
         className="relative mx-auto hidden w-full md:block"
         style={{
-          // Use nearly all the Reflexes card width without touching Muscle
-          // Strength. The 470px cap keeps the compact two-sided arrangement.
           maxWidth: REFLEX_DIAGRAM_LAYOUT.maxStageWidth,
           height: REFLEX_DIAGRAM_LAYOUT.stageHeight,
         }}
       >
-        {/* SIDE HEADINGS */}
         <span className="absolute left-0 top-0 z-20 rounded-md bg-[#eaf3ff] px-2 py-1 text-(length:--afp-font-size-reflex-panel-side-badge) font-(--afp-font-weight-reflex-panel-side-badge) text-[#1752a0]">
           RT
         </span>
@@ -4813,9 +4783,6 @@ function MobileReflexBodyDiagram({
   const rowCenter = (site: MobileReflexAnchor) =>
     (controls[site].left.y + controls[site].right.y) / 2;
 
-  // Derive the mobile figure from the existing geometry. Keep the head round
-  // and preserve arm/thigh inclinations; lengthen the vertical segments to
-  // reach the separated mobile control rows without changing desktop geometry.
   const maxAnchorOffset = Math.max(
     ...Object.values(REFLEX_ANCHORS).map((site) =>
       Math.abs(site.rightX - BODY_CENTER),
@@ -5096,10 +5063,6 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
     AFP_OTHER_FACILITY_OPTION,
   ];
 
-  // =========================================================
-  // EXISTING CONTEXT UPDATE FUNCTIONS — UNCHANGED
-  // =========================================================
-
   const updateSigns = (
     updater: (previous: AFPSignsSymptoms) => AFPSignsSymptoms,
   ) => {
@@ -5189,10 +5152,6 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
       },
     }));
   };
-
-  // =========================================================
-  // EXISTING CONDITIONAL VISIBILITY
-  // =========================================================
 
   const hasOtherParalysisSite = signs.siteOfParalysis.includes("other");
 
@@ -5348,9 +5307,7 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
 
       {showHealthFacilityDetails && (
         <div className="size-max mx-5 mb-5 mt-3 rounded-lg border border-[#d6e2ef] bg-[#f1f6fc] px-4 py-3 sm:mx-7">
-          {/* SINGLE RESPONSIVE GRID */}
           <div className="grid grid-cols-1 gap-y-3 sm:grid-cols-2 sm:gap-x-3 lg:grid-cols-[minmax(0,1fr)_230px_220px] lg:items-start lg:gap-x-5">
-            {/* COLUMN 1: HEALTH FACILITY + OTHER */}
             <div className="sm:col-span-2 lg:col-span-1">
               {/* HEALTH FACILITY */}
               <ValidatedField
@@ -5382,7 +5339,6 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                 />
               </ValidatedField>
 
-              {/* OTHER FACILITY NAME */}
               {showOtherFacilityName && (
                 <ValidatedField
                   fieldId="signsSymptoms.healthFacility.otherFacilityName"
@@ -5518,11 +5474,6 @@ function TravelHistorySection() {
 
   const travelHistory = data.travelHistory;
 
-  // =========================================================
-  // EXISTING UPDATE FUNCTIONS — UNCHANGED
-  // =========================================================
-
-  // Shared travel history updater
   const updateTravelHistory = (
     updater: (previous: AFPTravelHistory) => AFPTravelHistory,
   ) => {
@@ -5565,17 +5516,9 @@ function TravelHistorySection() {
     }));
   };
 
-  // =========================================================
-  // NEW: VALIDATION
-  // =========================================================
-
   const notificationDateFieldId = "travelHistory.notificationDate";
 
   const notificationDateError = errors[notificationDateFieldId] ?? "";
-
-  // =========================================================
-  // SECTION UI — ORIGINAL LAYOUT PRESERVED
-  // =========================================================
 
   return (
     <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -5630,11 +5573,6 @@ function TravelHistorySection() {
                 ariaLabel="Notified to concerned DSFP or SIMO for additional cases and ORI"
               />
             </div>
-
-            {/* =================================================
-                CONDITIONAL NOTIFICATION DATE
-                NEW: MUI v9 inline validation
-               ================================================= */}
 
             {travelHistory.notifiedToConcernedDsfpSimo && (
               <div className="mt-4 grid gap-2 sm:grid-cols-[max-content_190px] sm:items-start">
@@ -5782,11 +5720,6 @@ const recordSourceSelectSx = {
   },
 };
 
-// =========================================================
-// RECORD SOURCE SELECT
-// Added optional MUI v9 error support.
-// =========================================================
-
 function RecordSourceSelect({
   value,
   onChange,
@@ -5855,11 +5788,6 @@ function RecordSourceSelect({
     </FormControl>
   );
 }
-
-// =========================================================
-// REUSABLE DOSE QUESTION
-// Validation added to both dropdowns independently.
-// =========================================================
 
 function DoseQuestion({
   number,
@@ -5930,11 +5858,6 @@ function DoseQuestion({
   );
 }
 
-// =========================================================
-// REUSABLE DATE QUESTION
-// Full-row helper text keeps long errors on one line.
-// =========================================================
-
 function DateQuestion({
   number,
   label,
@@ -5981,10 +5904,6 @@ function DateQuestion({
   );
 }
 
-// =========================================================
-// VACCINATION HISTORY SECTION
-// =========================================================
-
 function VaccinationHistorySection() {
   const { data, updateData, readOnly } = useAFPForm();
 
@@ -5992,10 +5911,6 @@ function VaccinationHistorySection() {
   const { errors } = useAFPValidation();
 
   const vaccination = data.vaccinationHistory;
-
-  // =======================================================
-  // EXISTING UPDATE FUNCTIONS — UNCHANGED
-  // =======================================================
 
   const updateVaccination = (
     updater: (previous: AFPVaccinationHistory) => AFPVaccinationHistory,
@@ -6006,7 +5921,6 @@ function VaccinationHistorySection() {
     }));
   };
 
-  // Vaccination availability toggle
   const handleAvailabilityChange = (available: boolean) => {
     updateData((previous) => ({
       ...previous,
@@ -6037,7 +5951,6 @@ function VaccinationHistorySection() {
     }));
   };
 
-  // Shared source/count update handler
   const updateDoseEntry = (
     field: DoseEntryField,
     changes: Partial<AFPVaccinationDoseEntry>,
@@ -6051,7 +5964,6 @@ function VaccinationHistorySection() {
     }));
   };
 
-  // Shared date update handler
   const updateDate = (field: VaccinationDateField, value: string) => {
     updateVaccination((previous) => ({
       ...previous,
@@ -6059,7 +5971,6 @@ function VaccinationHistorySection() {
     }));
   };
 
-  // Question 6 dependent date handling
   const updateOpvAfterParalysis = (value: YesNoUnknown) => {
     updateVaccination((previous) => ({
       ...previous,
@@ -6069,10 +5980,6 @@ function VaccinationHistorySection() {
     }));
   };
 
-  // =======================================================
-  // VALIDATION ERRORS
-  // =======================================================
-
   const q6FieldId = "vaccinationHistory.opvGivenAfterParalysis";
 
   const q6Error = errors[q6FieldId] ?? "";
@@ -6080,10 +5987,6 @@ function VaccinationHistorySection() {
   const opvAfterDateFieldId = "vaccinationHistory.opvAfterParalysisDate";
 
   const opvAfterDateError = errors[opvAfterDateFieldId] ?? "";
-
-  // =======================================================
-  // SECTION UI — ORIGINAL LAYOUT PRESERVED
-  // =======================================================
 
   return (
     <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -6107,7 +6010,6 @@ function VaccinationHistorySection() {
         </div>
       </div>
 
-      {/* VACCINATION QUESTIONS */}
       {!vaccination.available ? (
         <div className="px-5 py-6 text-(length:--afp-font-size-vaccination-hidden-notice) leading-5 text-[#718096] sm:px-7">
           Vaccination history is currently marked as unavailable.
@@ -6145,7 +6047,6 @@ function VaccinationHistorySection() {
               })}
             </div>
 
-            {/* RIGHT COLUMN: QUESTIONS 3, 5 */}
             <div className="xl:pt-22">
               {dateQuestions.map(({ number, label, field }) => {
                 const fieldId = `vaccinationHistory.${field}`;
@@ -6381,26 +6282,26 @@ const KNEE_Y = REFLEX_BODY_GEOMETRY.torsoEndY + REFLEX_BODY_GEOMETRY.thighDrop;
 export const REFLEX_ANCHORS = {
   biceps: {
     label: "Biceps",
-    y: SHOULDER_Y + REFLEX_BODY_GEOMETRY.armDrop * 0.5,
-    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun * 0.5,
-    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun * 0.5,
+    y: SHOULDER_Y + REFLEX_BODY_GEOMETRY.armDrop * 0.7,
+    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun * 0.7,
+    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun * 0.7,
     dropdownY: 105,
     connectorGap: 12,
   },
   brachioradialis: {
     label: "Brachioradialis",
-    y: ELBOW_Y,
-    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun,
-    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun,
-    dropdownY: 200,
+    y: ELBOW_Y - 10,
+    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun - 20,
+    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun + 20,
+    dropdownY: 220,
     connectorGap: 20,
   },
   triceps: {
     label: "Triceps",
-    y: SHOULDER_Y + REFLEX_BODY_GEOMETRY.armDrop * 0.75,
-    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun * 0.75,
-    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun * 0.75,
-    dropdownY: 237,
+    y: SHOULDER_Y + REFLEX_BODY_GEOMETRY.armDrop * 0.8,
+    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun * 0.8,
+    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun * 0.8,
+    dropdownY: 277,
     connectorGap: 12,
   },
   patellar: {
@@ -6429,10 +6330,8 @@ export const REFLEX_ANCHORS = {
   },
 } as const;
 
-// Full-size SVG is wider, but remains 533.75px tall on desktop.
-// 112px controls fit the longer labels without wrapping into adjacent rows.
 export const REFLEX_DIAGRAM_LAYOUT = {
-  width: 371, // 424 viewBox units at the original 0.875 scale
+  width: 371,
   height: 533.75,
   viewBoxWidth: 424,
   viewBoxMinX: -32,
@@ -6440,11 +6339,9 @@ export const REFLEX_DIAGRAM_LAYOUT = {
   controlWidth: 112,
   diagramTop: 0,
   stageHeight: 480,
-  controlCenterOffset: 12.5, // Half the unchanged 25px Select height.
+  controlCenterOffset: 12.5,
 } as const;
 
-// Simplified stick-figure anatomy matching the provided reference:
-// no neck, no hips; upper arms + forearms; thighs + shins + 90° feet.
 const BODY_LINES = [
   [BODY_CENTER, SHOULDER_Y, BODY_CENTER, REFLEX_BODY_GEOMETRY.torsoEndY],
   [BODY_CENTER, SHOULDER_Y, BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun, ELBOW_Y],
@@ -6507,7 +6404,6 @@ function ReflexBodyDiagram({
   className = "",
   renderer = "mui",
 }: ReflexBodyDiagramProps) {
-  // Desktop and mobile instances need different IDs for accessibility.
   const uniqueId = useId();
   const titleId = `${uniqueId}-title`;
   const descriptionId = `${uniqueId}-description`;
@@ -6544,8 +6440,6 @@ function ReflexBodyDiagram({
 
       {Object.values(REFLEX_ANCHORS).map((site) => (
         <g key={site.label}>
-          {/* These short, site-specific links terminate precisely at the
-              inner edges of the positioned desktop dropdowns. */}
           <line
             x1={
               site.rightX -
@@ -6605,7 +6499,6 @@ function ReflexBodyDiagram({
     "aria-labelledby": `${titleId} ${descriptionId}`,
   };
 
-  // MUI draws the diagram using Box rendered as an SVG root.
   if (renderer === "mui") {
     return (
       <Box component="svg" {...rootProps} sx={{ display: "block" }}>
@@ -6614,7 +6507,6 @@ function ReflexBodyDiagram({
     );
   }
 
-  // Original native SVG root for a like-for-like comparison.
   return <svg {...rootProps}>{contents}</svg>;
 }
 
