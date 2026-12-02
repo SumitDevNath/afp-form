@@ -1,4 +1,3 @@
-/** AFP single-file consolidation of 45 supplied source files. Original logic, JSX and styling retained. */
 import {
   createContext,
   useCallback,
@@ -10,7 +9,7 @@ import {
   useRef,
   Fragment,
 } from "react";
-import type { ReactNode, MouseEvent, CSSProperties } from "react";
+import type { ReactNode, MouseEvent } from "react";
 import {
   Box,
   Paper,
@@ -28,6 +27,16 @@ import {
   Switch,
   ToggleButton,
   ToggleButtonGroup,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Alert,
+  Autocomplete,
+  Collapse,
+  FormGroup,
+  FormLabel,
+  Stack,
+  GlobalStyles,
 } from "@mui/material";
 import {
   AFPApiError,
@@ -43,9 +52,21 @@ import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import FlightOutlinedIcon from "@mui/icons-material/FlightOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 
-// ===== AFP typography: role-based names, original values preserved =====
-// Change a role's value here without needing to rename any utility.
-// Roles are intentionally separate when their current styles differ.
+import type { SxProps, Theme } from "@mui/material/styles";
+
+function mergeAfpSx(...parts: SxProps<Theme>[]): SxProps<Theme> {
+  return parts.flatMap((part) =>
+    Array.isArray(part) ? part : [part],
+  ) as SxProps<Theme>;
+}
+// Preserve the original element-level CSS defaults while using MUI Box.
+const AFP_BOX_SIZING_SX: SxProps<Theme> = { boxSizing: "border-box" };
+const AFP_HEADING_RESET_SX: SxProps<Theme> = {
+  margin: 0,
+  fontSize: "inherit",
+  fontWeight: "inherit",
+};
+const AFP_PARAGRAPH_RESET_SX: SxProps<Theme> = { margin: 0 };
 export const AFP_FONT_SIZE = {
   // Form & common headings
   submitButton: "0.85rem",
@@ -58,16 +79,13 @@ export const AFP_FONT_SIZE = {
   developmentJsonPreview: "0.72rem",
   sectionHeading: "18px",
   panelHeading: "16px",
-
   // Clinical information
-  clinicalQuestion: "13px",
+  clinicalQuestion: "14px",
   clinicalDiagnosisLabel: "13px",
   clinicalDiagnosisInput: "0.82rem",
-
   // Signs & symptoms
   signsFacilityFieldLabel: "11px",
-  signsQuestion: "13px",
-
+  signsQuestion: "14px",
   // Vaccination history
   vaccinationQuestion: "12px",
   vaccinationSourceDropdown: "0.76rem",
@@ -75,22 +93,19 @@ export const AFP_FONT_SIZE = {
   vaccinationHiddenNotice: "0.875rem",
   vaccinationPostParalysisQuestion: "13px",
   vaccinationPostParalysisDateLabel: "11px",
-
   // Travel history
   travelHeaderToggleLabel: "12px",
   travelHiddenNotice: "0.875rem",
   travelNotificationQuestion: "12px",
   travelDateLabel: "12px",
-
   // Reflex examination
-  reflexDiagramLabel: "9px",
+  reflexDiagramLabel: "11px",
   reflexMobileFieldLabel: "12px",
   reflexPanelSideBadge: "12px",
   reflexMobileSideHeading: "0.875rem",
-  reflexDropdown: "0.72rem",
-  reflexDropdownOption: "0.78rem",
+  reflexDropdown: "13px",
+  reflexDropdownOption: "13px",
   reflexDropdownValidation: "0.65rem",
-
   // Muscle strength
   muscleMobileColumnLabel: "10px",
   muscleDesktopColumnLabel: "11px",
@@ -99,7 +114,6 @@ export const AFP_FONT_SIZE = {
   muscleTableTitle: "13px",
   muscleDropdown: "0.72rem",
   muscleDropdownOption: "0.78rem",
-
   // Previous healthcare contacts
   contactFieldLabel: "12px",
   contactSideLabel: "12px",
@@ -108,14 +122,12 @@ export const AFP_FONT_SIZE = {
   contactRemoveButton: "0.72rem",
   contactAddButton: "0.78rem",
   contactCategoryLabel: "12px",
-
   // Additional information
   additionalInformationDependentLabel: "12px",
   additionalInformationQuestion: "13px",
   additionalInformationToggleLabel: "12px",
   additionalInformationError: "0.75rem",
   additionalInformationNotice: "12px",
-
   // Shared form inputs & feedback
   textInput: "0.78rem",
   standardDropdown: "0.78rem",
@@ -130,7 +142,6 @@ export const AFP_FONT_SIZE = {
   yesNoPendingButton: "0.72rem",
   yesNoUnknownButton: "0.72rem",
 } as const;
-
 export const AFP_FONT_WEIGHT = {
   // Form & common headings
   submitButton: 700,
@@ -138,28 +149,23 @@ export const AFP_FONT_WEIGHT = {
   developmentPanelTitle: 700,
   sectionHeading: 700,
   panelHeading: 700,
-
   // Clinical information
   clinicalQuestion: 600,
   clinicalDiagnosisLabel: 500,
   clinicalDiagnosisInput: 400,
-
   // Signs & symptoms
   signsFacilityFieldLabel: 600,
   signsQuestion: 600,
-
   // Vaccination history
   vaccinationQuestion: 600,
   vaccinationSourceDropdown: 400,
   vaccinationHeaderToggleLabel: 600,
   vaccinationPostParalysisQuestion: 600,
   vaccinationPostParalysisDateLabel: 600,
-
   // Travel history
   travelHeaderToggleLabel: 600,
   travelNotificationQuestion: 600,
   travelDateLabel: 600,
-
   // Reflex examination
   reflexDiagramLabel: 600,
   reflexMobileFieldLabel: 600,
@@ -167,7 +173,6 @@ export const AFP_FONT_WEIGHT = {
   reflexMobileSideHeading: 700,
   reflexDropdown: 400,
   reflexDropdownOption: 400,
-
   // Muscle strength
   muscleMobileColumnLabel: 600,
   muscleDesktopColumnLabel: 700,
@@ -175,7 +180,6 @@ export const AFP_FONT_WEIGHT = {
   muscleTableTitle: 700,
   muscleDropdown: 400,
   muscleDropdownOption: 400,
-
   // Previous healthcare contacts
   contactFieldLabel: 600,
   contactSideLabel: 600,
@@ -183,13 +187,11 @@ export const AFP_FONT_WEIGHT = {
   contactCardHeading: 700,
   contactAddButton: 700,
   contactCategoryLabel: 600,
-
   // Additional information
   additionalInformationDependentLabel: 600,
   additionalInformationQuestion: 700,
   additionalInformationToggleLabel: 600,
   additionalInformationNotice: 600,
-
   // Shared form inputs & feedback
   textInput: 400,
   standardDropdown: 400,
@@ -203,119 +205,226 @@ export const AFP_FONT_WEIGHT = {
   yesNoUnknownButton: 500,
   yesNoUnknownButtonSelected: 600,
 } as const;
-
-// Scoped variables power existing Tailwind utilities; MUI sx uses the constants.
-const AFP_TYPOGRAPHY_VARIABLES = {
-  "--afp-font-size-screening-guidance": AFP_FONT_SIZE.screeningGuidance,
-  "--afp-font-size-section-heading": AFP_FONT_SIZE.sectionHeading,
-  "--afp-font-size-panel-heading": AFP_FONT_SIZE.panelHeading,
-  "--afp-font-size-additional-information-question":
-    AFP_FONT_SIZE.additionalInformationQuestion,
-  "--afp-font-size-additional-information-dependent-label":
-    AFP_FONT_SIZE.additionalInformationDependentLabel,
-  "--afp-font-size-additional-information-toggle-label":
-    AFP_FONT_SIZE.additionalInformationToggleLabel,
-  "--afp-font-size-additional-information-notice":
-    AFP_FONT_SIZE.additionalInformationNotice,
-  "--afp-font-size-clinical-question": AFP_FONT_SIZE.clinicalQuestion,
-  "--afp-font-size-clinical-diagnosis-label":
-    AFP_FONT_SIZE.clinicalDiagnosisLabel,
-  "--afp-font-size-muscle-mobile-column-label":
-    AFP_FONT_SIZE.muscleMobileColumnLabel,
-  "--afp-font-size-muscle-desktop-column-label":
-    AFP_FONT_SIZE.muscleDesktopColumnLabel,
-  "--afp-font-size-muscle-field-label": AFP_FONT_SIZE.muscleFieldLabel,
-  "--afp-font-size-muscle-table-title": AFP_FONT_SIZE.muscleTableTitle,
-  "--afp-font-size-contact-field-label": AFP_FONT_SIZE.contactFieldLabel,
-  "--afp-font-size-contact-side-label": AFP_FONT_SIZE.contactSideLabel,
-  "--afp-font-size-contact-category-label": AFP_FONT_SIZE.contactCategoryLabel,
-  "--afp-font-size-contact-card-heading": AFP_FONT_SIZE.contactCardHeading,
-  "--afp-font-size-reflex-diagram-label": AFP_FONT_SIZE.reflexDiagramLabel,
-  "--afp-font-size-reflex-mobile-field-label":
-    AFP_FONT_SIZE.reflexMobileFieldLabel,
-  "--afp-font-size-reflex-panel-side-badge": AFP_FONT_SIZE.reflexPanelSideBadge,
-  "--afp-font-size-reflex-mobile-side-heading":
-    AFP_FONT_SIZE.reflexMobileSideHeading,
-  "--afp-font-size-signs-facility-field-label":
-    AFP_FONT_SIZE.signsFacilityFieldLabel,
-  "--afp-font-size-signs-question": AFP_FONT_SIZE.signsQuestion,
-  "--afp-font-size-travel-header-toggle-label":
-    AFP_FONT_SIZE.travelHeaderToggleLabel,
-  "--afp-font-size-travel-hidden-notice": AFP_FONT_SIZE.travelHiddenNotice,
-  "--afp-font-size-travel-notification-question":
-    AFP_FONT_SIZE.travelNotificationQuestion,
-  "--afp-font-size-travel-date-label": AFP_FONT_SIZE.travelDateLabel,
-  "--afp-font-size-vaccination-question": AFP_FONT_SIZE.vaccinationQuestion,
-  "--afp-font-size-vaccination-header-toggle-label":
-    AFP_FONT_SIZE.vaccinationHeaderToggleLabel,
-  "--afp-font-size-vaccination-hidden-notice":
-    AFP_FONT_SIZE.vaccinationHiddenNotice,
-  "--afp-font-size-vaccination-post-paralysis-question":
-    AFP_FONT_SIZE.vaccinationPostParalysisQuestion,
-  "--afp-font-size-vaccination-post-paralysis-date-label":
-    AFP_FONT_SIZE.vaccinationPostParalysisDateLabel,
-  "--afp-font-size-inline-field-error": AFP_FONT_SIZE.inlineFieldError,
-  "--afp-font-weight-section-heading": AFP_FONT_WEIGHT.sectionHeading,
-  "--afp-font-weight-panel-heading": AFP_FONT_WEIGHT.panelHeading,
-  "--afp-font-weight-additional-information-question":
-    AFP_FONT_WEIGHT.additionalInformationQuestion,
-  "--afp-font-weight-additional-information-dependent-label":
-    AFP_FONT_WEIGHT.additionalInformationDependentLabel,
-  "--afp-font-weight-additional-information-toggle-label":
-    AFP_FONT_WEIGHT.additionalInformationToggleLabel,
-  "--afp-font-weight-additional-information-notice":
-    AFP_FONT_WEIGHT.additionalInformationNotice,
-  "--afp-font-weight-clinical-question": AFP_FONT_WEIGHT.clinicalQuestion,
-  "--afp-font-weight-clinical-diagnosis-label":
-    AFP_FONT_WEIGHT.clinicalDiagnosisLabel,
-  "--afp-font-weight-muscle-mobile-column-label":
-    AFP_FONT_WEIGHT.muscleMobileColumnLabel,
-  "--afp-font-weight-muscle-desktop-column-label":
-    AFP_FONT_WEIGHT.muscleDesktopColumnLabel,
-  "--afp-font-weight-muscle-field-label": AFP_FONT_WEIGHT.muscleFieldLabel,
-  "--afp-font-weight-muscle-table-title": AFP_FONT_WEIGHT.muscleTableTitle,
-  "--afp-font-weight-contact-field-label": AFP_FONT_WEIGHT.contactFieldLabel,
-  "--afp-font-weight-contact-side-label": AFP_FONT_WEIGHT.contactSideLabel,
-  "--afp-font-weight-contact-category-label":
-    AFP_FONT_WEIGHT.contactCategoryLabel,
-  "--afp-font-weight-contact-card-heading": AFP_FONT_WEIGHT.contactCardHeading,
-  "--afp-font-weight-reflex-diagram-label": AFP_FONT_WEIGHT.reflexDiagramLabel,
-  "--afp-font-weight-reflex-mobile-field-label":
-    AFP_FONT_WEIGHT.reflexMobileFieldLabel,
-  "--afp-font-weight-reflex-panel-side-badge":
-    AFP_FONT_WEIGHT.reflexPanelSideBadge,
-  "--afp-font-weight-reflex-mobile-side-heading":
-    AFP_FONT_WEIGHT.reflexMobileSideHeading,
-  "--afp-font-weight-signs-facility-field-label":
-    AFP_FONT_WEIGHT.signsFacilityFieldLabel,
-  "--afp-font-weight-signs-question": AFP_FONT_WEIGHT.signsQuestion,
-  "--afp-font-weight-travel-header-toggle-label":
-    AFP_FONT_WEIGHT.travelHeaderToggleLabel,
-  "--afp-font-weight-travel-notification-question":
-    AFP_FONT_WEIGHT.travelNotificationQuestion,
-  "--afp-font-weight-travel-date-label": AFP_FONT_WEIGHT.travelDateLabel,
-  "--afp-font-weight-vaccination-question": AFP_FONT_WEIGHT.vaccinationQuestion,
-  "--afp-font-weight-vaccination-header-toggle-label":
-    AFP_FONT_WEIGHT.vaccinationHeaderToggleLabel,
-  "--afp-font-weight-vaccination-post-paralysis-question":
-    AFP_FONT_WEIGHT.vaccinationPostParalysisQuestion,
-  "--afp-font-weight-vaccination-post-paralysis-date-label":
-    AFP_FONT_WEIGHT.vaccinationPostParalysisDateLabel,
-} as CSSProperties;
+// Shared, unchanged MUI v9 sx values reused across AFP/ORI sections.
+const AFP_GLOBAL_FONT_RESET_SX: SxProps<Theme> = {
+  "&, & *, & *::before, & *::after": { boxSizing: "border-box" },
+  fontFamily:
+    'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  lineHeight: 1.5,
+  "& > :not([hidden]) ~ :not([hidden])": { marginTop: "16px" },
+};
+const AFP_PAGE_CONTAINER_SX: SxProps<Theme> = {
+  "&, & *, & *::before, & *::after": { boxSizing: "border-box" },
+  fontFamily:
+    'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  lineHeight: 1.5,
+  marginLeft: "auto",
+  marginRight: "auto",
+  width: "100%",
+  maxWidth: "1400px",
+  paddingLeft: "12px",
+  paddingRight: "12px",
+  paddingTop: "24px",
+  paddingBottom: "24px",
+  "@media (min-width: 640px)": {
+    paddingLeft: "24px",
+    paddingRight: "24px",
+  },
+  "@media (min-width: 1024px)": {
+    paddingTop: "32px",
+    paddingBottom: "32px",
+  },
+};
+const AFP_PAGE_TITLE_SX: SxProps<Theme> = {
+  color: "#173b69",
+  fontSize: {
+    xs: AFP_FONT_SIZE.pageTitleMobile,
+    sm: AFP_FONT_SIZE.pageTitleDesktop,
+  },
+  fontWeight: AFP_FONT_WEIGHT.pageTitle,
+};
+const AFP_SAVED_RECORD_META_SX: SxProps<Theme> = {
+  fontSize: "0.8rem",
+  color: "text.secondary",
+  overflowWrap: "anywhere",
+};
+const AFP_DEVELOPMENT_TITLE_SX: SxProps<Theme> = {
+  color: "#173b69",
+  fontSize: AFP_FONT_SIZE.developmentPanelTitle,
+  fontWeight: AFP_FONT_WEIGHT.developmentPanelTitle,
+};
+const AFP_DEVELOPMENT_DESCRIPTION_SX: SxProps<Theme> = {
+  mt: 0.25,
+  color: "#64748b",
+  fontSize: AFP_FONT_SIZE.developmentPanelDescription,
+};
+const AFP_JSON_PREVIEW_SX: SxProps<Theme> = {
+  m: 0,
+  p: 2,
+  maxHeight: 600,
+  overflow: "auto",
+  backgroundColor: "#0f172a",
+  color: "#e2e8f0",
+  fontFamily: "Consolas, 'Courier New', monospace",
+  fontSize: AFP_FONT_SIZE.developmentJsonPreview,
+  lineHeight: 1.55,
+  whiteSpace: "pre-wrap",
+  wordBreak: "break-word",
+};
+const AFP_SECTION_CARD_SX: SxProps<Theme> = {
+  overflow: "hidden",
+  borderRadius: "12px",
+  border: "1px solid",
+  borderColor: "#d4e2ef",
+  backgroundColor: "#ffffff",
+  boxShadow: "0 1px 2px rgba(15,23,42,0.03)",
+};
+const AFP_SECTION_HEADER_SX: SxProps<Theme> = {
+  borderBottom: "1px solid",
+  borderColor: "#dce7f2",
+  paddingLeft: "20px",
+  paddingRight: "20px",
+  paddingTop: "12px",
+  paddingBottom: "12px",
+  "@media (min-width: 640px)": {
+    paddingLeft: "28px",
+    paddingRight: "28px",
+  },
+};
+const AFP_SECTION_TITLE_SX: SxProps<Theme> = {
+  margin: "0px",
+  fontSize: AFP_FONT_SIZE.sectionHeading,
+  fontWeight: AFP_FONT_WEIGHT.sectionHeading,
+  color: "#173b69",
+};
+const AFP_SECTION_BODY_PADDING_SX: SxProps<Theme> = {
+  paddingLeft: "20px",
+  paddingRight: "20px",
+  paddingTop: "20px",
+  paddingBottom: "20px",
+  "@media (min-width: 640px)": {
+    paddingLeft: "28px",
+    paddingRight: "28px",
+  },
+};
+const AFP_TWO_COLUMN_LAYOUT_SX: SxProps<Theme> = {
+  display: "grid",
+  gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+  gap: "20px",
+  "@media (min-width: 1280px)": {
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  },
+};
+const AFP_INLINE_INFO_ROW_SX: SxProps<Theme> = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+  borderBottom: "1px solid",
+  borderColor: "#d6e3f0",
+  paddingBottom: "12px",
+  "@media (min-width: 640px)": {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+};
+const AFP_CLINICAL_HEADER_SX: SxProps<Theme> = {
+  borderBottom: "1px solid",
+  borderColor: "#e0e8f0",
+  paddingLeft: "20px",
+  paddingRight: "20px",
+  paddingTop: "12px",
+  paddingBottom: "12px",
+  "@media (min-width: 640px)": {
+    paddingLeft: "28px",
+    paddingRight: "28px",
+  },
+};
+const AFP_SCREENING_STATUS_PANEL_SX: SxProps<Theme> = {
+  marginLeft: "20px",
+  marginRight: "20px",
+  marginBottom: "16px",
+  borderRadius: "8px",
+  border: "1px solid",
+  borderColor: "#f0cf8c",
+  backgroundColor: "#fff9ec",
+  paddingLeft: "16px",
+  paddingRight: "16px",
+  paddingTop: "12px",
+  paddingBottom: "12px",
+  color: "#8a5a13",
+  "@media (min-width: 640px)": {
+    marginLeft: "28px",
+    marginRight: "28px",
+  },
+};
+const AFP_SUBSECTION_TITLE_SX: SxProps<Theme> = {
+  margin: "0px",
+  marginBottom: "16px",
+  fontSize: AFP_FONT_SIZE.panelHeading,
+  fontWeight: AFP_FONT_WEIGHT.panelHeading,
+  color: "#173b69",
+};
+const AFP_TOGGLE_HEADER_SX: SxProps<Theme> = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+  borderBottom: "1px solid",
+  borderColor: "#dce7f2",
+  paddingLeft: "20px",
+  paddingRight: "20px",
+  paddingTop: "12px",
+  paddingBottom: "12px",
+  "@media (min-width: 640px)": {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: "28px",
+    paddingRight: "28px",
+  },
+};
+const AFP_DATE_HELPER_SX: SxProps<Theme> = {
+  minWidth: "0px",
+  "& .MuiFormHelperText-root": {
+    marginTop: "4px !important",
+  },
+};
+const AFP_DROPDOWN_OPTION_SX: SxProps<Theme> = {
+  fontSize: AFP_FONT_SIZE.standardDropdownOption,
+  fontWeight: AFP_FONT_WEIGHT.standardDropdownOption,
+};
+const AFP_DATE_WRAPPER_SX: SxProps<Theme> = {
+  minWidth: "0px",
+  "& .MuiFormHelperText-root": { marginTop: "4px !important" },
+};
+// Shared presentation-only wrapper: still renders the same div and h2.
+function AFPPlainSectionHeader({
+  title,
+  sx = AFP_SECTION_HEADER_SX,
+}: {
+  title: string;
+  sx?: SxProps<Theme>;
+}) {
+  return (
+    <Box component="div" sx={mergeAfpSx(AFP_BOX_SIZING_SX, sx)}>
+      <Box
+        component="h2"
+        sx={mergeAfpSx(AFP_HEADING_RESET_SX, AFP_SECTION_TITLE_SX)}
+      >
+        {title}
+      </Box>
+    </Box>
+  );
+}
 
 // ===== Merged source: afp.types(1).ts =====
 export type YesNo = "yes" | "no" | null;
-
 export type YesNoUnknown = "yes" | "no" | "unknown" | null;
-
 export type YesNoPending = "yes" | "no" | "pending" | null;
-
 export type AFPScreeningStatus = "pending" | "eligible" | "not_eligible";
-
 // The specified operational cutoffs are calendar days, not calendar months.
 export const AFP_NO_STOOL_AFTER_DAYS = 90;
 export const AFP_INVESTIGATION_MAX_DAYS = 180;
-
 export type AFPParalysisSite =
   | "right_arm"
   | "left_arm"
@@ -324,15 +433,10 @@ export type AFPParalysisSite =
   | "neck"
   | "face"
   | "other";
-
 export type VaccinationRecordSource = "card" | "history" | null;
-
 export type ReflexScoreCode = "0" | "1+" | "2+" | "3+" | "4+" | null;
-
 export type PlantarReflexValue = "flexor" | "extensor" | "equivocal" | null;
-
 export type MuscleScore = 0 | 1 | 2 | 3 | 4 | 5 | null;
-
 export type AFPFirstContactCategory =
   | "Regd doctor"
   | "GoB facility"
@@ -346,7 +450,6 @@ export type AFPFirstContactCategory =
   | "FWA"
   | "Other"
   | null;
-
 export interface AFPClinicalInformation {
   paralysisPresent: YesNo;
   paralysisFlaccid: YesNo;
@@ -355,14 +458,12 @@ export interface AFPClinicalInformation {
   paralysisCausedByInjury: YesNo;
   paralysisPresentAtBirth: YesNo;
 }
-
 export interface AFPHealthFacilityDetails {
   selectedFacilityOption: string;
   otherFacilityName: string;
   notificationDate: string;
   medicalRecordNumber: string;
 }
-
 export interface AFPSignsSymptoms {
   feverWhenParalysisBegan: YesNoUnknown;
   musclePainWhenParalysisBegan: YesNoUnknown;
@@ -374,12 +475,10 @@ export interface AFPSignsSymptoms {
   childAtHealthFacility: YesNoUnknown;
   healthFacility: AFPHealthFacilityDetails;
 }
-
 export interface AFPVaccinationDoseEntry {
   recordSource: VaccinationRecordSource;
   numberOfDoses: number | null;
 }
-
 export interface AFPVaccinationHistory {
   available: boolean;
   opvCampaignDoses: AFPVaccinationDoseEntry;
@@ -390,41 +489,32 @@ export interface AFPVaccinationHistory {
   opvGivenAfterParalysis: YesNoUnknown;
   opvAfterParalysisDate: string;
 }
-
 export interface AFPTravelHistory {
   travelOutsideAreaLast30Days: boolean;
   notifiedToConcernedDsfpSimo: boolean;
   notificationDate: string;
 }
-
 export interface AFPReflexScores {
   rightBiceps: ReflexScoreCode;
   leftBiceps: ReflexScoreCode;
-
   rightTriceps: ReflexScoreCode;
   leftTriceps: ReflexScoreCode;
-
   rightBrachioradialis: ReflexScoreCode;
   leftBrachioradialis: ReflexScoreCode;
-
   rightPatellar: ReflexScoreCode;
   leftPatellar: ReflexScoreCode;
-
   rightAchilles: ReflexScoreCode;
   leftAchilles: ReflexScoreCode;
 }
-
 export interface AFPReflexExamination {
   scores: AFPReflexScores;
   rightPlantarReflex: PlantarReflexValue;
   leftPlantarReflex: PlantarReflexValue;
 }
-
 export interface AFPMuscleStrengthPair {
   right: MuscleScore;
   left: MuscleScore;
 }
-
 export interface AFPUpperLimbMuscleStrength {
   flexWrist: AFPMuscleStrengthPair;
   extendWrist: AFPMuscleStrengthPair;
@@ -434,7 +524,6 @@ export interface AFPUpperLimbMuscleStrength {
   extendShoulder: AFPMuscleStrengthPair;
   handGrip: AFPMuscleStrengthPair;
 }
-
 export interface AFPLowerLimbMuscleStrength {
   flexHip: AFPMuscleStrengthPair;
   extendHip: AFPMuscleStrengthPair;
@@ -443,17 +532,14 @@ export interface AFPLowerLimbMuscleStrength {
   flexAnkle: AFPMuscleStrengthPair;
   extendAnkle: AFPMuscleStrengthPair;
 }
-
 export interface AFPMuscleStrength {
   upperLimb: AFPUpperLimbMuscleStrength;
   lowerLimb: AFPLowerLimbMuscleStrength;
 }
-
 export interface AFPClinicalExamination {
   reflexes: AFPReflexExamination;
   muscleStrength: AFPMuscleStrength;
 }
-
 export interface AFPHealthcareContact {
   id: string;
   providerName: string;
@@ -463,7 +549,6 @@ export interface AFPHealthcareContact {
   reportedCase: YesNo;
   actionTakenPlanned: string;
 }
-
 export interface AFPPreviousHealthcareContacts {
   contacts: AFPHealthcareContact[];
   firstContactCategory: AFPFirstContactCategory;
@@ -471,7 +556,6 @@ export interface AFPPreviousHealthcareContacts {
   additionalComments: string;
   suspectedDiagnosis: string;
 }
-
 export interface AFPAdditionalInformation {
   searchForAdditionalCases: YesNoPending;
   additionalCasesIdentified: YesNo;
@@ -480,7 +564,6 @@ export interface AFPAdditionalInformation {
   numberOfChildrenVaccinated: number | null;
   outbreakResponseExplanation: string;
 }
-
 export interface AFPFormData {
   clinicalInformation: AFPClinicalInformation;
   screeningDiagnosis: string;
@@ -490,20 +573,16 @@ export interface AFPFormData {
   clinicalExamination: AFPClinicalExamination;
   previousHealthcareContacts: AFPPreviousHealthcareContacts;
 }
-
 // The ORI form has its own state and validation, independent of AFP submission.
 export type AFPORIFormData = AFPAdditionalInformation;
-
 export interface AFPFacilityOption {
   value: string;
   label: string;
 }
-
 export interface AFPSuspectedDiagnosisOption {
   value: string;
   label: string;
 }
-
 export const AFP_SUSPECTED_DIAGNOSIS_OPTIONS: AFPSuspectedDiagnosisOption[] = [
   { value: "Polio", label: "Poliomyelitis (Polio)" },
   { value: "GBS", label: "Guillain–Barré Syndrome (GBS)" },
@@ -518,104 +597,79 @@ export const AFP_SUSPECTED_DIAGNOSIS_OPTIONS: AFPSuspectedDiagnosisOption[] = [
   { value: "Diphtheria neuropathy", label: "Diphtheritic Neuropathy" },
   { value: "Other", label: "Other (Specify)" },
 ];
-
 export type AFPFormUpdater = (previous: AFPFormData) => AFPFormData;
-
 export interface AFPInvestigationFormProps {
   value?: AFPFormData;
   onChange?: (data: AFPFormData) => void;
   readOnly?: boolean;
   facilityOptions?: AFPFacilityOption[];
   suspectedDiagnosisOptions?: AFPSuspectedDiagnosisOption[];
-  onSubmit?: (data: AFPFormData) => Promise<{ id: string }>;
+  onSubmit?: (data: AFPFormData) => Promise<{
+    id: string;
+  }>;
 }
-
 // ===== Merged source: afpDate.utils.ts =====
 const DISPLAY_DATE_PATTERN = /^(\d{2})-(\d{2})-(\d{4})$/;
-
 export function isValidDateFormat(value: string): boolean {
   return DISPLAY_DATE_PATTERN.test(value);
 }
-
 export function isValidCalendarDate(value: string): boolean {
   if (!isValidDateFormat(value)) {
     return false;
   }
-
   const match = DISPLAY_DATE_PATTERN.exec(value);
-
   if (!match) {
     return false;
   }
-
   const day = Number(match[1]);
   const month = Number(match[2]);
   const year = Number(match[3]);
-
   const date = new Date(year, month - 1, day);
-
   return (
     date.getFullYear() === year &&
     date.getMonth() === month - 1 &&
     date.getDate() === day
   );
 }
-
 export function parseDisplayDate(value: string): Date | null {
   if (!isValidCalendarDate(value)) {
     return null;
   }
-
   const [day, month, year] = value.split("-").map(Number);
-
   return new Date(year, month - 1, day);
 }
-
 export function isFutureDate(value: string): boolean {
   const date = parseDisplayDate(value);
-
   if (!date) {
     return false;
   }
-
   const today = new Date();
-
   today.setHours(0, 0, 0, 0);
   date.setHours(0, 0, 0, 0);
-
   return date > today;
 }
-
 export function convertNativeDateToDisplay(value: string): string {
   if (!value) {
     return "";
   }
-
   const [year, month, day] = value.split("-");
-
   if (!year || !month || !day) {
     return "";
   }
-
   return `${day}-${month}-${year}`;
 }
-
 export function convertDisplayDateToNative(value: string): string {
   if (!isValidCalendarDate(value)) {
     return "";
   }
-
   const [day, month, year] = value.split("-");
-
   return `${year}-${month}-${day}`;
 }
-
 // ===== Merged source: afpScreening.utils.ts =====
 // Compare calendar dates rather than elapsed hours, avoiding DST-related errors.
 export function getAFPOnsetAgeDays(value: string): number | null {
   const onset = parseDisplayDate(value);
   if (!onset) return null;
-
   const today = new Date();
   const utcOnset = Date.UTC(
     onset.getFullYear(),
@@ -627,10 +681,8 @@ export function getAFPOnsetAgeDays(value: string): number | null {
     today.getMonth(),
     today.getDate(),
   );
-
-  return (utcToday - utcOnset) / 86_400_000;
+  return (utcToday - utcOnset) / 86400000;
 }
-
 export function getAFPScreeningStatus(
   clinicalInformation: AFPClinicalInformation,
 ): AFPScreeningStatus {
@@ -642,42 +694,34 @@ export function getAFPScreeningStatus(
     paralysisCausedByInjury,
     paralysisPresentAtBirth,
   } = clinicalInformation;
-
   const hasDisqualifyingAnswer =
     paralysisPresent === "no" ||
     paralysisFlaccid === "no" ||
     paralysisSuddenOnset === "no" ||
     paralysisCausedByInjury === "yes" ||
     paralysisPresentAtBirth === "yes";
-
   if (hasDisqualifyingAnswer) {
     return "not_eligible";
   }
-
   const allScreeningQuestionsAnswered =
     paralysisPresent !== null &&
     paralysisFlaccid !== null &&
     paralysisSuddenOnset !== null &&
     paralysisCausedByInjury !== null &&
     paralysisPresentAtBirth !== null;
-
   if (!allScreeningQuestionsAnswered) {
     return "pending";
   }
-
   const daysSinceOnset = getAFPOnsetAgeDays(paralysisOnsetDate);
-
   // Missing, invalid, or future dates do not establish eligibility.
   if (daysSinceOnset === null || daysSinceOnset < 0) {
     return "pending";
   }
-
   // The investigation remains eligible on day 180; after day 180 it is not.
   return daysSinceOnset <= AFP_INVESTIGATION_MAX_DAYS
     ? "eligible"
     : "not_eligible";
 }
-
 export function getAFPOnsetGuidance(
   paralysisOnsetDate: string,
 ): "no_investigation" | "investigate_without_stool" | null {
@@ -687,10 +731,8 @@ export function getAFPOnsetGuidance(
   if (days > AFP_NO_STOOL_AFTER_DAYS) return "investigate_without_stool";
   return null;
 }
-
 // ===== Merged source: afpFacilities.ts =====
 export const AFP_OTHER_FACILITY_VALUE = "__other__";
-
 export const AFP_DEMO_FACILITY_OPTIONS: AFPFacilityOption[] = [
   {
     value: "demo_facility_1",
@@ -705,16 +747,13 @@ export const AFP_DEMO_FACILITY_OPTIONS: AFPFacilityOption[] = [
     label: "Development Facility 3",
   },
 ];
-
 export const AFP_OTHER_FACILITY_OPTION: AFPFacilityOption = {
   value: AFP_OTHER_FACILITY_VALUE,
   label: "Other / Not in list",
 };
-
 // ===== Merged source: afpHealthcareContacts.ts =====
 export const FIRST_CONTACT_CATEGORY_OPTIONS: {
   value: Exclude<AFPFirstContactCategory, null>;
-
   label: string;
 }[] = [
   {
@@ -762,13 +801,11 @@ export const FIRST_CONTACT_CATEGORY_OPTIONS: {
     label: "Other (specify)",
   },
 ];
-
 // ===== Merged source: afpMuscleStrength.ts =====
 export interface MuscleStrengthOption {
   value: Exclude<MuscleScore, null>;
   label: string;
 }
-
 export const MUSCLE_STRENGTH_OPTIONS: MuscleStrengthOption[] = [
   {
     value: 0,
@@ -795,7 +832,6 @@ export const MUSCLE_STRENGTH_OPTIONS: MuscleStrengthOption[] = [
     label: "Movement vs. full resistance (NORMAL)",
   },
 ];
-
 export const UPPER_LIMB_MUSCLE_FIELDS = [
   {
     key: "flexWrist",
@@ -826,7 +862,6 @@ export const UPPER_LIMB_MUSCLE_FIELDS = [
     label: "Hand Grip",
   },
 ] as const;
-
 export const LOWER_LIMB_MUSCLE_FIELDS = [
   {
     key: "flexHip",
@@ -853,18 +888,15 @@ export const LOWER_LIMB_MUSCLE_FIELDS = [
     label: "Extend ankle",
   },
 ] as const;
-
 // ===== Merged source: afpReflexes.ts =====
 export interface ReflexScoreOption {
   value: Exclude<ReflexScoreCode, null>;
   label: string;
 }
-
 export interface PlantarReflexOption {
   value: Exclude<PlantarReflexValue, null>;
   label: string;
 }
-
 export const REFLEX_SCORE_OPTIONS: ReflexScoreOption[] = [
   {
     value: "0",
@@ -888,7 +920,6 @@ export const REFLEX_SCORE_OPTIONS: ReflexScoreOption[] = [
     label: "Very brisk; hyperactive",
   },
 ];
-
 export const PLANTAR_REFLEX_OPTIONS: PlantarReflexOption[] = [
   {
     value: "flexor",
@@ -903,13 +934,11 @@ export const PLANTAR_REFLEX_OPTIONS: PlantarReflexOption[] = [
     label: "Equivocal",
   },
 ];
-
 // ===== Merged source: afpVaccination.ts =====
 export interface VaccinationRecordSourceOption {
   value: VaccinationRecordSource;
   label: string;
 }
-
 export const VACCINATION_RECORD_SOURCE_OPTIONS: {
   value: Exclude<VaccinationRecordSource, null>;
   label: string;
@@ -923,7 +952,6 @@ export const VACCINATION_RECORD_SOURCE_OPTIONS: {
     label: "By History",
   },
 ];
-
 export const VACCINATION_DOSE_OPTIONS = Array.from(
   { length: 11 },
   (_, index) => ({
@@ -931,9 +959,19 @@ export const VACCINATION_DOSE_OPTIONS = Array.from(
     label: String(index),
   }),
 );
+// Every score pair gets a fresh object; the serialized AFP structure is unchanged.
+function createEmptyMusclePair(): AFPMuscleStrengthPair {
+  return { right: null, left: null };
+}
+function buildMuscleStrengthMap<K extends string>(
+  fields: readonly { key: K }[],
+): Record<K, AFPMuscleStrengthPair> {
+  return Object.fromEntries(
+    fields.map(({ key }) => [key, createEmptyMusclePair()]),
+  ) as Record<K, AFPMuscleStrengthPair>;
+}
 
 // AFP Context and initial state
-
 export const createInitialAFPSignsSymptoms = (): AFPSignsSymptoms => ({
   feverWhenParalysisBegan: null,
   musclePainWhenParalysisBegan: null,
@@ -950,118 +988,48 @@ export const createInitialAFPSignsSymptoms = (): AFPSignsSymptoms => ({
     medicalRecordNumber: "",
   },
 });
-
+function createEmptyVaccinationDose(): AFPVaccinationDoseEntry {
+  return { recordSource: null, numberOfDoses: null };
+}
 export const createInitialAFPVaccinationHistory =
   (): AFPVaccinationHistory => ({
     available: false,
-    opvCampaignDoses: {
-      recordSource: null,
-      numberOfDoses: null,
-    },
-    opvRoutineDoses: {
-      recordSource: null,
-      numberOfDoses: null,
-    },
+    opvCampaignDoses: createEmptyVaccinationDose(),
+    opvRoutineDoses: createEmptyVaccinationDose(),
     lastOpvDoseBeforeParalysisDate: "",
-    ipvDoses: {
-      recordSource: null,
-      numberOfDoses: null,
-    },
+    ipvDoses: createEmptyVaccinationDose(),
     lastIpvDoseBeforeParalysisDate: "",
     opvGivenAfterParalysis: null,
     opvAfterParalysisDate: "",
   });
-
 export const createInitialAFPTravelHistory = (): AFPTravelHistory => ({
   travelOutsideAreaLast30Days: false,
   notifiedToConcernedDsfpSimo: false,
   notificationDate: "",
 });
-
 export const createInitialAFPClinicalExamination =
   (): AFPClinicalExamination => ({
     reflexes: {
       scores: {
         rightBiceps: null,
         leftBiceps: null,
-
         rightTriceps: null,
         leftTriceps: null,
-
         rightBrachioradialis: null,
         leftBrachioradialis: null,
-
         rightPatellar: null,
         leftPatellar: null,
-
         rightAchilles: null,
         leftAchilles: null,
       },
       rightPlantarReflex: null,
       leftPlantarReflex: null,
     },
-
     muscleStrength: {
-      upperLimb: {
-        flexWrist: {
-          right: null,
-          left: null,
-        },
-        extendWrist: {
-          right: null,
-          left: null,
-        },
-        flexElbow: {
-          right: null,
-          left: null,
-        },
-        extendElbow: {
-          right: null,
-          left: null,
-        },
-        flexShoulder: {
-          right: null,
-          left: null,
-        },
-        extendShoulder: {
-          right: null,
-          left: null,
-        },
-        handGrip: {
-          right: null,
-          left: null,
-        },
-      },
-
-      lowerLimb: {
-        flexHip: {
-          right: null,
-          left: null,
-        },
-        extendHip: {
-          right: null,
-          left: null,
-        },
-        flexKnee: {
-          right: null,
-          left: null,
-        },
-        extendKnee: {
-          right: null,
-          left: null,
-        },
-        flexAnkle: {
-          right: null,
-          left: null,
-        },
-        extendAnkle: {
-          right: null,
-          left: null,
-        },
-      },
+      upperLimb: buildMuscleStrengthMap(UPPER_LIMB_MUSCLE_FIELDS),
+      lowerLimb: buildMuscleStrengthMap(LOWER_LIMB_MUSCLE_FIELDS),
     },
   });
-
 function createFrontendContactId(): string {
   if (
     typeof crypto !== "undefined" &&
@@ -1069,10 +1037,8 @@ function createFrontendContactId(): string {
   ) {
     return crypto.randomUUID();
   }
-
   return `contact-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
-
 export const createInitialAFPHealthcareContact = () => ({
   id: createFrontendContactId(),
   providerName: "",
@@ -1082,7 +1048,6 @@ export const createInitialAFPHealthcareContact = () => ({
   reportedCase: null,
   actionTakenPlanned: "",
 });
-
 export const createInitialAFPPreviousHealthcareContacts =
   (): AFPPreviousHealthcareContacts => ({
     contacts: [createInitialAFPHealthcareContact()],
@@ -1091,7 +1056,6 @@ export const createInitialAFPPreviousHealthcareContacts =
     additionalComments: "",
     suspectedDiagnosis: "",
   });
-
 export const createInitialAFPFormData = (): AFPFormData => ({
   clinicalInformation: {
     paralysisPresent: null,
@@ -1108,7 +1072,6 @@ export const createInitialAFPFormData = (): AFPFormData => ({
   travelHistory: createInitialAFPTravelHistory(),
   clinicalExamination: createInitialAFPClinicalExamination(),
 });
-
 export const createInitialAFPAdditionalInformation =
   (): AFPAdditionalInformation => ({
     searchForAdditionalCases: null,
@@ -1118,13 +1081,11 @@ export const createInitialAFPAdditionalInformation =
     numberOfChildrenVaccinated: null,
     outbreakResponseExplanation: "",
   });
-
 interface AFPFormContextValue {
   data: AFPFormData;
   updateData: (updater: AFPFormUpdater) => void;
   readOnly: boolean;
 }
-
 const AFPFormContext = createContext<AFPFormContextValue | null>(null);
 interface AFPFormProviderProps {
   children: ReactNode;
@@ -1132,7 +1093,6 @@ interface AFPFormProviderProps {
   onChange?: (data: AFPFormData) => void;
   readOnly?: boolean;
 }
-
 export function AFPFormProvider({
   children,
   value,
@@ -1149,26 +1109,19 @@ export function AFPFormProvider({
       if (readOnly) {
         return;
       }
-
       if (isControlled) {
         const nextData = updater(data);
-
         onChange?.(nextData);
-
         return;
       }
-
       setInternalData((previous) => {
         const nextData = updater(previous);
-
         onChange?.(nextData);
-
         return nextData;
       });
     },
     [data, isControlled, onChange, readOnly],
   );
-
   const contextValue = useMemo<AFPFormContextValue>(
     () => ({
       data,
@@ -1177,33 +1130,26 @@ export function AFPFormProvider({
     }),
     [data, updateData, readOnly],
   );
-
   return (
     <AFPFormContext.Provider value={contextValue}>
       {children}
     </AFPFormContext.Provider>
   );
 }
-
 export function useAFPForm(): AFPFormContextValue {
   const context = useContext(AFPFormContext);
-
   if (!context) {
     throw new Error("useAFPForm must be used inside AFPFormProvider");
   }
-
   return context;
 }
-
 // ===== Independent Outbreak Response Immunization (ORI) form context =====
 interface AFPORIFormContextValue {
   data: AFPORIFormData;
   updateData: (updater: (previous: AFPORIFormData) => AFPORIFormData) => void;
   readOnly: boolean;
 }
-
 const AFPORIFormContext = createContext<AFPORIFormContextValue | null>(null);
-
 function AFPORIFormProvider({
   children,
   value,
@@ -1231,24 +1177,20 @@ function AFPORIFormProvider({
     </AFPORIFormContext.Provider>
   );
 }
-
 function useAFPORIForm(): AFPORIFormContextValue {
   const context = useContext(AFPORIFormContext);
   if (!context) throw new Error("ORI fields must be inside AFPORIFormProvider");
   return context;
 }
-
 // ===== Merged source: afpValidation.ts =====
 export type AFPValidationErrors = Record<string, string>;
 export type AFPValidator<T> = (data: T) => AFPValidationErrors;
-
 export function isAFPValueMissing(value: unknown): boolean {
   if (value === null || value === undefined) return true;
   if (typeof value === "string") return value.trim().length === 0;
   if (Array.isArray(value)) return value.length === 0;
   return false; // 0, false, and deliberately selected answers are valid.
 }
-
 export function requireAFPField(
   errors: AFPValidationErrors,
   fieldId: string,
@@ -1259,14 +1201,12 @@ export function requireAFPField(
     errors[fieldId] = `${label} is not filled in.`;
   }
 }
-
 export function combineAFPValidators<T>(
   ...validators: AFPValidator<T>[]
 ): AFPValidator<T> {
   return (data) =>
     Object.assign({}, ...validators.map((validate) => validate(data)));
 }
-
 export function scrollToFirstAFPError(errors: AFPValidationErrors): void {
   // DOM order, not object key order, decides which visible field is first.
   const fields = document.querySelectorAll<HTMLElement>("[data-afp-field]");
@@ -1281,14 +1221,11 @@ export function scrollToFirstAFPError(errors: AFPValidationErrors): void {
     return;
   }
 }
-
 // ===== Merged source: AFPValidationContext.tsx =====
-
 type AFPSaveFeedback = {
   severity: "success" | "error";
   message: string;
 } | null;
-
 interface AFPValidationContextValue {
   errors: AFPValidationErrors;
   attempted: boolean;
@@ -1298,20 +1235,19 @@ interface AFPValidationContextValue {
   feedback: AFPSaveFeedback;
   submitForm: () => Promise<void>;
 }
-
 interface AFPValidationProviderProps<T> {
   children: ReactNode;
   data: T;
   validate: AFPValidator<T>;
   ready?: boolean;
   fullFormReady?: boolean;
-  onSubmit?: (data: T) => Promise<{ id: string }>;
+  onSubmit?: (data: T) => Promise<{
+    id: string;
+  }>;
 }
-
 const AFPValidationContext = createContext<AFPValidationContextValue | null>(
   null,
 );
-
 export function AFPValidationProvider<T>({
   children,
   data,
@@ -1324,26 +1260,21 @@ export function AFPValidationProvider<T>({
   const [serverErrors, setServerErrors] = useState<AFPValidationErrors>({});
   const [feedback, setFeedback] = useState<AFPSaveFeedback>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const submitLock = useRef(false);
   const latestData = useRef(data);
-
   // Backend errors and success messages must not describe edited values.
   useEffect(() => {
     latestData.current = data;
     setServerErrors({});
     setFeedback(null);
   }, [data]);
-
   const errors = useMemo<AFPValidationErrors>(() => {
     if (!attempted || !ready) return {};
-
     return {
       ...validate(data),
       ...serverErrors,
     };
   }, [attempted, data, ready, serverErrors, validate]);
-
   const isComplete =
     attempted &&
     ready &&
@@ -1351,35 +1282,26 @@ export function AFPValidationProvider<T>({
     !isSubmitting &&
     Object.keys(errors).length === 0 &&
     (!onSubmit || feedback?.severity === "success");
-
   const submitForm = useCallback(async () => {
     if (!ready || submitLock.current) return;
-
     setAttempted(true);
     setFeedback(null);
     setServerErrors({});
-
     // Step 1: The existing frontend validators remain authoritative
     // for UI-level validation.
     const localErrors = validate(data);
-
     if (Object.keys(localErrors).length > 0) {
       requestAnimationFrame(() => scrollToFirstAFPError(localErrors));
       return;
     }
-
     // Keep validation-only embedding backward compatible.
     if (!onSubmit) return;
-
     // Step 2: Prevent duplicate clicks and submit the current snapshot.
     submitLock.current = true;
     setIsSubmitting(true);
-
     const submittedData = data;
-
     try {
       const saved = await onSubmit(submittedData);
-
       if (latestData.current !== submittedData) {
         setFeedback({
           severity: "error",
@@ -1404,7 +1326,6 @@ export function AFPValidationProvider<T>({
       } else if (error instanceof AFPApiError) {
         // Step 3: Merge backend errors with existing frontend error IDs.
         setServerErrors(error.fieldErrors);
-
         setFeedback({
           severity: "error",
           message:
@@ -1412,7 +1333,6 @@ export function AFPValidationProvider<T>({
               ? "Backend validation failed. Review the highlighted fields."
               : error.message,
         });
-
         if (Object.keys(error.fieldErrors).length > 0) {
           requestAnimationFrame(() => scrollToFirstAFPError(error.fieldErrors));
         }
@@ -1429,7 +1349,6 @@ export function AFPValidationProvider<T>({
       setIsSubmitting(false);
     }
   }, [data, onSubmit, ready, validate]);
-
   const value = useMemo<AFPValidationContextValue>(
     () => ({
       errors,
@@ -1442,22 +1361,35 @@ export function AFPValidationProvider<T>({
     }),
     [errors, attempted, isComplete, ready, isSubmitting, feedback, submitForm],
   );
-
   return (
     <AFPValidationContext.Provider value={value}>
       {children}
     </AFPValidationContext.Provider>
   );
 }
-
 export function useAFPValidation(): AFPValidationContextValue {
   const context = useContext(AFPValidationContext);
-
   if (!context) {
     throw new Error("useAFPValidation must be inside AFPValidationProvider");
   }
-
   return context;
+}
+// Shared validation for required categorical answers (preserves question order).
+function validateRequiredAnswerQuestions<
+  T extends object,
+  K extends keyof T & string,
+>(
+  values: T,
+  questions: readonly { number: number; field: K }[],
+  errors: AFPValidationErrors,
+  section: string,
+  message: (number: number) => string,
+): void {
+  for (const { number, field } of questions) {
+    if (isAFPValueMissing(values[field])) {
+      errors[`${section}.${field}`] = message(number);
+    }
+  }
 }
 
 // ===== Merged source: validateClinicalInformation.ts =====
@@ -1467,27 +1399,22 @@ export function validateClinicalInformation(
 ): AFPValidationErrors {
   const errors: AFPValidationErrors = {};
   const clinical = data.clinicalInformation;
-
-  const yesNoFields = [
-    "paralysisPresent",
-    "paralysisFlaccid",
-    "paralysisSuddenOnset",
-    "paralysisCausedByInjury",
-    "paralysisPresentAtBirth",
+  const clinicalQuestions = [
+    { number: 1, field: "paralysisPresent" },
+    { number: 2, field: "paralysisFlaccid" },
+    { number: 3, field: "paralysisSuddenOnset" },
+    { number: 5, field: "paralysisCausedByInjury" },
+    { number: 6, field: "paralysisPresentAtBirth" },
   ] as const;
-
-  const questionNumbers = [1, 2, 3, 5, 6] as const;
-
-  yesNoFields.forEach((field, index) => {
-    if (isAFPValueMissing(clinical[field])) {
-      errors[`clinicalInformation.${field}`] =
-        `Please select Yes or No for question ${questionNumbers[index]}.`;
-    }
-  });
-
+  validateRequiredAnswerQuestions(
+    clinical,
+    clinicalQuestions,
+    errors,
+    "clinicalInformation",
+    (number) => `Please select Yes or No for question ${number}.`,
+  );
   const dateKey = "clinicalInformation.paralysisOnsetDate";
   const date = clinical.paralysisOnsetDate;
-
   requireAFPField(errors, dateKey, date, "Date of paralysis onset");
   if (!errors[dateKey] && !isValidDateFormat(date)) {
     errors[dateKey] = "Enter date in DD-MM-YYYY format.";
@@ -1496,23 +1423,18 @@ export function validateClinicalInformation(
   } else if (!errors[dateKey] && isFutureDate(date)) {
     errors[dateKey] = "Future dates are not allowed.";
   }
-
   // 'Specify the diagnosis, if known' is intentionally optional.
   // Existing screening eligibility and dependent-data reset rules remain unchanged.
   return errors;
 }
-
 // ===== Merged source: validateSignsSymptoms.ts =====
 export function validateSignsSymptoms(data: AFPFormData): AFPValidationErrors {
   const errors: AFPValidationErrors = {};
-
   // Do not validate sections hidden by AFP screening.
   if (getAFPScreeningStatus(data.clinicalInformation) !== "eligible") {
     return errors;
   }
-
   const signs = data.signsSymptoms;
-
   // Questions 1, 2, 4, 5, 6, 7
   const yesNoUnknownQuestions = [
     { number: 1, field: "feverWhenParalysisBegan" },
@@ -1522,20 +1444,18 @@ export function validateSignsSymptoms(data: AFPFormData): AFPValidationErrors {
     { number: 6, field: "sensationPresentAtParalysisSite" },
     { number: 7, field: "childAtHealthFacility" },
   ] as const;
-
-  for (const { number, field } of yesNoUnknownQuestions) {
-    if (isAFPValueMissing(signs[field])) {
-      errors[`signsSymptoms.${field}`] =
-        `Please select Yes, No or Unknown for question ${number}.`;
-    }
-  }
-
+  validateRequiredAnswerQuestions(
+    signs,
+    yesNoUnknownQuestions,
+    errors,
+    "signsSymptoms",
+    (number) => `Please select Yes, No or Unknown for question ${number}.`,
+  );
   // Question 3: Site of paralysis
   if (signs.siteOfParalysis.length === 0) {
     errors["signsSymptoms.siteOfParalysis"] =
       "Select at least one site of paralysis.";
   }
-
   // Required only if Other is checked.
   if (signs.siteOfParalysis.includes("other")) {
     requireAFPField(
@@ -1545,11 +1465,9 @@ export function validateSignsSymptoms(data: AFPFormData): AFPValidationErrors {
       "Other site of paralysis",
     );
   }
-
   // Question 7 dependent fields
   if (signs.childAtHealthFacility === "yes") {
     const facility = signs.healthFacility;
-
     if (facility.selectedFacilityOption === AFP_OTHER_FACILITY_VALUE) {
       requireAFPField(
         errors,
@@ -1558,12 +1476,9 @@ export function validateSignsSymptoms(data: AFPFormData): AFPValidationErrors {
         "Facility name",
       );
     }
-
     // Date of notification
     const dateId = "signsSymptoms.healthFacility.notificationDate";
-
     const date = facility.notificationDate;
-
     // Optional date: validate format/range only when a value is entered.
     if (date.trim()) {
       if (!isValidDateFormat(date)) {
@@ -1574,13 +1489,10 @@ export function validateSignsSymptoms(data: AFPFormData): AFPValidationErrors {
         errors[dateId] = "Future dates are not allowed.";
       }
     }
-
     // Hospital Record is optional; preserve the existing API key.
   }
-
   return errors;
 }
-
 // ===== Merged source: validateVaccinationHistory.ts =====
 function validateDoseEntry(
   errors: AFPValidationErrors,
@@ -1591,13 +1503,11 @@ function validateDoseEntry(
   if (isAFPValueMissing(entry.recordSource)) {
     errors[`${fieldId}.recordSource`] = "Select source.";
   }
-
   // Zero doses is valid. Only null means unanswered.
   if (isAFPValueMissing(entry.numberOfDoses)) {
     errors[`${fieldId}.numberOfDoses`] = "Select doses.";
   }
 }
-
 function validateVaccinationDate(
   errors: AFPValidationErrors,
   fieldId: string,
@@ -1609,68 +1519,55 @@ function validateVaccinationDate(
     if (required) {
       errors[fieldId] = `${label} is not filled in.`;
     }
-
     return;
   }
-
   if (!isValidDateFormat(value)) {
     errors[fieldId] = "Enter date in DD-MM-YYYY format.";
     return;
   }
-
   if (!isValidCalendarDate(value)) {
     errors[fieldId] = "Enter a valid calendar date.";
     return;
   }
-
   if (isFutureDate(value)) {
     errors[fieldId] = "Future dates are not allowed.";
   }
 }
-
 export function validateVaccinationHistory(
   data: AFPFormData,
 ): AFPValidationErrors {
   const errors: AFPValidationErrors = {};
-
   // Vaccination History is hidden unless screening is eligible.
   if (getAFPScreeningStatus(data.clinicalInformation) !== "eligible") {
     return errors;
   }
-
   const vaccination = data.vaccinationHistory;
-
   // When unavailable, all dependent questions are excluded.
   if (!vaccination.available) {
     return errors;
   }
-
   // Question 1: OPV campaign doses.
   validateDoseEntry(
     errors,
     "vaccinationHistory.opvCampaignDoses",
     vaccination.opvCampaignDoses,
   );
-
   // Question 2: OPV routine doses.
   validateDoseEntry(
     errors,
     "vaccinationHistory.opvRoutineDoses",
     vaccination.opvRoutineDoses,
   );
-
   // Question 4: IPV doses.
   validateDoseEntry(
     errors,
     "vaccinationHistory.ipvDoses",
     vaccination.ipvDoses,
   );
-
   // Question 3: Last OPV date.
   const hasOpvDoses =
     (vaccination.opvCampaignDoses.numberOfDoses ?? 0) > 0 ||
     (vaccination.opvRoutineDoses.numberOfDoses ?? 0) > 0;
-
   validateVaccinationDate(
     errors,
     "vaccinationHistory.lastOpvDoseBeforeParalysisDate",
@@ -1678,10 +1575,8 @@ export function validateVaccinationHistory(
     "Date of last OPV dose",
     hasOpvDoses,
   );
-
   // Question 5: Last IPV date.
   const hasIpvDoses = (vaccination.ipvDoses.numberOfDoses ?? 0) > 0;
-
   validateVaccinationDate(
     errors,
     "vaccinationHistory.lastIpvDoseBeforeParalysisDate",
@@ -1689,13 +1584,11 @@ export function validateVaccinationHistory(
     "Date of last IPV dose",
     hasIpvDoses,
   );
-
   // Question 6: OPV given after paralysis onset.
   if (isAFPValueMissing(vaccination.opvGivenAfterParalysis)) {
     errors["vaccinationHistory.opvGivenAfterParalysis"] =
       "Please select Yes, No or Unknown for question 6.";
   }
-
   // Question 6 conditional date.
   if (vaccination.opvGivenAfterParalysis === "yes") {
     validateVaccinationDate(
@@ -1706,78 +1599,60 @@ export function validateVaccinationHistory(
       true,
     );
   }
-
   return errors;
 }
-
 // ===== Merged source: validateTravelHistory.ts =====
 export function validateTravelHistory(data: AFPFormData): AFPValidationErrors {
   const errors: AFPValidationErrors = {};
-
   // Travel History is hidden until screening is eligible.
   if (getAFPScreeningStatus(data.clinicalInformation) !== "eligible") {
     return errors;
   }
-
   const travel = data.travelHistory;
-
   // Travel History OFF: no visible dependent fields.
   if (!travel.travelOutsideAreaLast30Days) {
     return errors;
   }
-
   // DSFP / SIMO OFF: notification date is not applicable.
   if (!travel.notifiedToConcernedDsfpSimo) {
     return errors;
   }
-
   const fieldId = "travelHistory.notificationDate";
   const date = travel.notificationDate;
-
   // Required date
   requireAFPField(errors, fieldId, date, "Date of notification");
-
   if (errors[fieldId]) {
     return errors;
   }
-
   // Date format validation
   if (!isValidDateFormat(date)) {
     errors[fieldId] = "Enter date in DD-MM-YYYY format.";
     return errors;
   }
-
   // Calendar date validation
   if (!isValidCalendarDate(date)) {
     errors[fieldId] = "Enter a valid calendar date.";
     return errors;
   }
-
   // Future date validation
   if (isFutureDate(date)) {
     errors[fieldId] = "Future dates are not allowed.";
   }
-
   return errors;
 }
-
 // ===== Merged source: validateClinicalExamination.ts =====
 export function validateClinicalExamination(
   data: AFPFormData,
 ): AFPValidationErrors {
   const errors: AFPValidationErrors = {};
-
   // Clinical Examination is hidden unless screening is eligible.
   if (getAFPScreeningStatus(data.clinicalInformation) !== "eligible") {
     return errors;
   }
-
   const examination = data.clinicalExamination;
-
   // =========================================================
   // REFLEXES: TEN BILATERAL SCORES
   // =========================================================
-
   for (const field of Object.keys(examination.reflexes.scores) as Array<
     keyof AFPReflexScores
   >) {
@@ -1786,25 +1661,20 @@ export function validateClinicalExamination(
         "Select reflex score.";
     }
   }
-
   // =========================================================
   // PLANTAR REFLEXES
   // =========================================================
-
   for (const field of ["rightPlantarReflex", "leftPlantarReflex"] as const) {
     if (isAFPValueMissing(examination.reflexes[field])) {
       errors[`clinicalExamination.reflexes.${field}`] =
         "Select plantar reflex.";
     }
   }
-
   // =========================================================
   // UPPER-LIMB MUSCLE STRENGTH
   // =========================================================
-
   for (const { key } of UPPER_LIMB_MUSCLE_FIELDS) {
     const pair = examination.muscleStrength.upperLimb[key];
-
     for (const side of ["right", "left"] as const) {
       if (isAFPValueMissing(pair[side])) {
         errors[`clinicalExamination.muscleStrength.upperLimb.${key}.${side}`] =
@@ -1812,14 +1682,11 @@ export function validateClinicalExamination(
       }
     }
   }
-
   // =========================================================
   // LOWER-LIMB MUSCLE STRENGTH
   // =========================================================
-
   for (const { key } of LOWER_LIMB_MUSCLE_FIELDS) {
     const pair = examination.muscleStrength.lowerLimb[key];
-
     for (const side of ["right", "left"] as const) {
       if (isAFPValueMissing(pair[side])) {
         errors[`clinicalExamination.muscleStrength.lowerLimb.${key}.${side}`] =
@@ -1827,10 +1694,8 @@ export function validateClinicalExamination(
       }
     }
   }
-
   return errors;
 }
-
 // ===== Merged source: validatePreviousHealthcareContacts.ts =====
 function validateContact(
   errors: AFPValidationErrors,
@@ -1838,7 +1703,6 @@ function validateContact(
 ): void {
   const dateId = `previousHealthcareContacts.contacts.${contact.id}.dateCaseVisited`;
   const date = contact.dateCaseVisited;
-
   // All contact fields are optional, but supplied dates must be valid.
   if (date.trim()) {
     if (!isValidDateFormat(date)) {
@@ -1850,7 +1714,6 @@ function validateContact(
     }
   }
 }
-
 export function validatePreviousHealthcareContacts(
   data: AFPFormData,
 ): AFPValidationErrors {
@@ -1858,10 +1721,8 @@ export function validatePreviousHealthcareContacts(
   if (getAFPScreeningStatus(data.clinicalInformation) !== "eligible") {
     return errors;
   }
-
   const history = data.previousHealthcareContacts;
   for (const contact of history.contacts) validateContact(errors, contact);
-
   // Only suspected diagnosis is required in this section, even when
   // the diagnosis-options API has not yet been configured.
   requireAFPField(
@@ -1870,7 +1731,6 @@ export function validatePreviousHealthcareContacts(
     history.suspectedDiagnosis,
     "Suspected diagnosis",
   );
-
   // "Other" is only a temporary selection. The actual disease name is stored
   // in suspectedDiagnosis, preserving the existing backend request shape.
   if (history.suspectedDiagnosis === "Other") {
@@ -1879,15 +1739,12 @@ export function validatePreviousHealthcareContacts(
   }
   return errors;
 }
-
 // ===== Merged source: validateAdditionalInformation.ts =====
 export function validateAdditionalInformation(
   additional: AFPORIFormData,
 ): AFPValidationErrors {
   const errors: AFPValidationErrors = {};
-
   // ORI is independently validated on /ori, not gated by AFP screening.
-
   // QUESTION 1
   requireAFPField(
     errors,
@@ -1895,7 +1752,6 @@ export function validateAdditionalInformation(
     additional.searchForAdditionalCases,
     "Search for additional AFP cases",
   );
-
   // Additional cases count is required only when
   // the first question is Yes and the toggle is ON.
   if (
@@ -1909,7 +1765,6 @@ export function validateAdditionalInformation(
       "Number of additional AFP cases",
     );
   }
-
   // QUESTION 2
   requireAFPField(
     errors,
@@ -1917,7 +1772,6 @@ export function validateAdditionalInformation(
     additional.outbreakResponseImmunizationDone,
     "Outbreak response immunization",
   );
-
   // Number of vaccinated children is required only
   // when outbreak response immunization is Yes.
   if (additional.outbreakResponseImmunizationDone === "yes") {
@@ -1928,7 +1782,6 @@ export function validateAdditionalInformation(
       "Number of children vaccinated",
     );
   }
-
   // Explanation is required only when
   // outbreak response immunization is No.
   if (additional.outbreakResponseImmunizationDone === "no") {
@@ -1939,25 +1792,22 @@ export function validateAdditionalInformation(
       "Explanation",
     );
   }
-
   return errors;
 }
-
 // ===== Merged source: AFPValidationBridge.tsx =====
-
 interface Props {
   children: ReactNode;
   fullFormReady?: boolean;
-  onSubmit?: (data: AFPFormData) => Promise<{ id: string }>;
+  onSubmit?: (data: AFPFormData) => Promise<{
+    id: string;
+  }>;
 }
-
 function AFPValidationBridge({
   children,
   fullFormReady = true,
   onSubmit,
 }: Props) {
   const { data } = useAFPForm();
-
   const validateCompletedSections = useMemo(
     () =>
       combineAFPValidators<AFPFormData>(
@@ -1970,7 +1820,6 @@ function AFPValidationBridge({
       ),
     [],
   );
-
   return (
     <AFPValidationProvider
       data={data}
@@ -1983,20 +1832,28 @@ function AFPValidationBridge({
     </AFPValidationProvider>
   );
 }
-
 // Submit control
-
-function AFPSubmitButton({ label = "Submit Form" }: { label?: string } = {}) {
+function AFPSubmitButton({
+  label = "Submit Form",
+}: {
+  label?: string;
+} = {}) {
   const investigationContext = useContext(AFPFormContext);
   const oriContext = useContext(AFPORIFormContext);
   const readOnly =
     investigationContext?.readOnly ?? oriContext?.readOnly ?? false;
-
   const { submitForm, isComplete, ready, isSubmitting, feedback } =
     useAFPValidation();
-
   return (
-    <div className="flex justify-end py-5">
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+        display: "flex",
+        justifyContent: "flex-end",
+        paddingTop: "20px",
+        paddingBottom: "20px",
+      })}
+    >
       <Box
         sx={{
           display: "flex",
@@ -2034,60 +1891,58 @@ function AFPSubmitButton({ label = "Submit Form" }: { label?: string } = {}) {
         </Button>
 
         {feedback && (
-          <Typography
+          <Alert
+            severity={feedback.severity}
+            variant="outlined"
             role={feedback.severity === "error" ? "alert" : "status"}
             aria-live={feedback.severity === "error" ? "assertive" : "polite"}
             sx={{
-              color:
-                feedback.severity === "error" ? "error.main" : "success.main",
+              width: "fit-content",
+              maxWidth: "100%",
+              borderRadius: "8px",
               fontSize: "0.8rem",
-              textAlign: "right",
               overflowWrap: "anywhere",
+              "& .MuiAlert-message": { overflowWrap: "anywhere" },
             }}
           >
             {feedback.message}
-          </Typography>
+          </Alert>
         )}
       </Box>
-    </div>
+    </Box>
   );
 }
-
 // Investigation form
-
 interface AFPFormContentProps {
   facilityOptions?: AFPFacilityOption[];
   suspectedDiagnosisOptions?: AFPSuspectedDiagnosisOption[];
 }
-
 function AFPFormContent({
   facilityOptions,
   suspectedDiagnosisOptions,
 }: AFPFormContentProps) {
   const { data } = useAFPForm();
-
   const screeningStatus = getAFPScreeningStatus(data.clinicalInformation);
-
   return (
-    <div className="space-y-4" style={AFP_TYPOGRAPHY_VARIABLES}>
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_GLOBAL_FONT_RESET_SX)}
+    >
       <ClinicalInformationSection />
 
-      {screeningStatus === "pending" && (
-        <div
-          className="
-            rounded-lg
-            border
-            border-[#dbe5ef]
-            bg-white
-            px-4
-            py-3
-            text-(length:--afp-font-size-screening-guidance) leading-5
-            text-[#64748b]
-          "
+      <Collapse in={screeningStatus === "pending"} unmountOnExit>
+        <Alert
+          severity="info"
+          variant="outlined"
+          sx={{
+            borderRadius: "8px",
+            fontSize: AFP_FONT_SIZE.screeningGuidance,
+            lineHeight: 1.5,
+          }}
         >
           Complete the AFP screening questions to continue the investigation.
-        </div>
-      )}
+        </Alert>
+      </Collapse>
 
       {screeningStatus === "eligible" && (
         <>
@@ -2103,10 +1958,9 @@ function AFPFormContent({
 
       {/* Validation pilot: currently validates Clinical Information only. */}
       <AFPSubmitButton />
-    </div>
+    </Box>
   );
 }
-
 export function AFPInvestigationForm({
   value,
   onChange,
@@ -2126,9 +1980,7 @@ export function AFPInvestigationForm({
     </AFPFormProvider>
   );
 }
-
 // Demo page
-
 const demoFacilityOptions: AFPFacilityOption[] = [
   {
     value: "development-facility-1",
@@ -2139,45 +1991,33 @@ const demoFacilityOptions: AFPFacilityOption[] = [
     label: "Development Facility 2",
   },
 ];
-
 function AFPInvestigationDemoPage() {
   const [afpData, setAfpData] = useState<AFPFormData>(createInitialAFPFormData);
-
   // Record identity is kept in memory for this local demo only.
   const savedIdRef = useRef<string | null>(null);
   const lastSubmittedJson = useRef<string | null>(null);
-
   const [savedId, setSavedId] = useState<string | null>(null);
   const [verification, setVerification] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
-
   const handleApiSubmit = useCallback(async (payload: AFPFormData) => {
     // First save creates a record; later saves update that record.
     // Never retry POST automatically.
     const record = savedIdRef.current
       ? await updateAFPInvestigation(savedIdRef.current, payload)
       : await createAFPInvestigation(payload);
-
     savedIdRef.current = record.id;
     lastSubmittedJson.current = stableAFPJson(payload);
-
     setSavedId(record.id);
     setVerification(null);
-
     return { id: record.id };
   }, []);
-
   const verifySavedRecord = useCallback(async () => {
     const id = savedIdRef.current;
-
     if (!id || verifying) return;
-
     setVerifying(true);
     setVerification(null);
-
     try {
       const record = await getAFPInvestigation<AFPFormData>(id);
-
       setVerification(
         stableAFPJson(record.data) === lastSubmittedJson.current
           ? "Verified: PostgreSQL matches the last successful submission."
@@ -2193,33 +2033,11 @@ function AFPInvestigationDemoPage() {
       setVerifying(false);
     }
   }, [verifying]);
-
   return (
-    <Box
-      component="main"
-      style={AFP_TYPOGRAPHY_VARIABLES}
-      className="
-        mx-auto
-        w-full
-        max-w-350
-        px-3
-        py-6
-        sm:px-6
-        lg:py-8
-      "
-    >
-      <Box className="mb-6">
-        <Typography
-          component="h1"
-          sx={{
-            color: "#173b69",
-            fontSize: {
-              xs: AFP_FONT_SIZE.pageTitleMobile,
-              sm: AFP_FONT_SIZE.pageTitleDesktop,
-            },
-            fontWeight: AFP_FONT_WEIGHT.pageTitle,
-          }}
-        >
+    <Box component="main" sx={AFP_PAGE_CONTAINER_SX}>
+      <GlobalStyles styles={{ body: { margin: 0 } }} />
+      <Box sx={{ marginBottom: "24px" }}>
+        <Typography component="h1" sx={AFP_PAGE_TITLE_SX}>
           Acute Flaccid Paralysis (AFP)
         </Typography>
 
@@ -2242,22 +2060,16 @@ function AFPInvestigationDemoPage() {
       />
 
       {savedId && (
-        <Box
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1.5}
           sx={{
             mt: 2,
-            display: "flex",
+            alignItems: { xs: "flex-start", sm: "center" },
             flexWrap: "wrap",
-            alignItems: "center",
-            gap: 1.5,
           }}
         >
-          <Typography
-            sx={{
-              fontSize: "0.8rem",
-              color: "text.secondary",
-              overflowWrap: "anywhere",
-            }}
-          >
+          <Typography sx={AFP_SAVED_RECORD_META_SX}>
             Local investigation ID: {savedId}
           </Typography>
 
@@ -2277,83 +2089,58 @@ function AFPInvestigationDemoPage() {
               {verification}
             </Typography>
           )}
-        </Box>
+        </Stack>
       )}
 
-      <Paper
-        variant="outlined"
+      <Accordion
+        disableGutters
+        elevation={0}
         sx={{
           mt: 4,
-          borderRadius: "12px",
+          border: "1px solid #e2e8f0",
+          borderRadius: "12px !important",
           overflow: "hidden",
+          "&:before": { display: "none" },
         }}
       >
-        <Box
-          sx={{
-            px: 2,
-            py: 1.5,
-            borderBottom: "1px solid #e2e8f0",
-            backgroundColor: "#f8fafc",
-          }}
+        <AccordionSummary
+          aria-controls="afp-development-state-content"
+          id="afp-development-state-header"
+          expandIcon={
+            <Box component="span" aria-hidden="true" sx={{ fontSize: 16 }}>
+              ▾
+            </Box>
+          }
+          sx={{ backgroundColor: "#f8fafc", minHeight: 54 }}
         >
-          <Typography
-            component="h2"
-            sx={{
-              color: "#173b69",
-              fontSize: AFP_FONT_SIZE.developmentPanelTitle,
-              fontWeight: AFP_FONT_WEIGHT.developmentPanelTitle,
-            }}
-          >
-            Development State
-          </Typography>
-
-          <Typography
-            sx={{
-              mt: 0.25,
-              color: "#64748b",
-              fontSize: AFP_FONT_SIZE.developmentPanelDescription,
-            }}
-          >
-            Frontend-only JSON preview. This is not an API payload.
-          </Typography>
-        </Box>
-
-        <Box
-          component="pre"
-          sx={{
-            m: 0,
-            p: 2,
-            maxHeight: 600,
-            overflow: "auto",
-            backgroundColor: "#0f172a",
-            color: "#e2e8f0",
-            fontFamily: "Consolas, 'Courier New', monospace",
-            fontSize: AFP_FONT_SIZE.developmentJsonPreview,
-            lineHeight: 1.55,
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-          }}
-        >
-          {JSON.stringify(afpData, null, 2)}
-        </Box>
-      </Paper>
+          <Box>
+            <Typography component="h2" sx={AFP_DEVELOPMENT_TITLE_SX}>
+              Development State
+            </Typography>
+            <Typography sx={AFP_DEVELOPMENT_DESCRIPTION_SX}>
+              Frontend-only JSON preview. This is not an API payload.
+            </Typography>
+          </Box>
+        </AccordionSummary>
+        <AccordionDetails id="afp-development-state-content" sx={{ p: 0 }}>
+          <Box component="pre" sx={AFP_JSON_PREVIEW_SX}>
+            {JSON.stringify(afpData, null, 2)}
+          </Box>
+        </AccordionDetails>
+      </Accordion>
     </Box>
   );
 }
-
 // Original public type exports retained.
-
 // ===== Merged source: AdditionalInformationSection(2).tsx =====
 // =========================================================
 // TYPES
 // =========================================================
-
 interface NumberQuestionRowProps extends NumberFieldProps {
   label: string;
-  className: string;
+  sx: SxProps<Theme>;
   fieldId: string;
 }
-
 interface QuestionCardProps {
   number: number;
   label: string;
@@ -2362,30 +2149,34 @@ interface QuestionCardProps {
   ariaLabel: string;
   disabled?: boolean;
   children?: ReactNode;
-
   // NEW: Validation
   fieldId: string;
   error?: string;
 }
-
 // =========================================================
 // SHARED STYLING — UNCHANGED
 // =========================================================
-
-const dependentLabelClass =
-  "pt-2 text-(length:--afp-font-size-additional-information-dependent-label) font-(--afp-font-weight-additional-information-dependent-label) text-[#173b69]";
-
-const countRowClass =
-  "grid gap-2 sm:grid-cols-[max-content_140px] sm:items-start";
-
+const dependentLabelClass = {
+  paddingTop: "8px",
+  fontSize: AFP_FONT_SIZE.additionalInformationDependentLabel,
+  fontWeight: AFP_FONT_WEIGHT.additionalInformationDependentLabel,
+  color: "#173b69",
+};
+const countRowClass = {
+  display: "grid",
+  gap: "8px",
+  "@media (min-width: 640px)": {
+    gridTemplateColumns: "max-content 140px",
+    alignItems: "flex-start",
+  },
+};
 // =========================================================
 // NUMBER QUESTION ROW
 // NEW: MUI ERROR + INLINE MESSAGE
 // =========================================================
-
 function NumberQuestionRow({
   label,
-  className,
+  sx,
   fieldId,
   errorMessage = "",
   ...fieldProps
@@ -2394,24 +2185,22 @@ function NumberQuestionRow({
     <ValidatedField
       fieldId={fieldId}
       error={errorMessage}
-      className="[&_.MuiFormHelperText-root]:mt-1!"
+      sx={{ "& .MuiFormHelperText-root": { marginTop: "4px !important" } }}
     >
-      <div className={className}>
-        <FieldLabel fieldId={fieldId} className={dependentLabelClass}>
+      <Box component="div" sx={mergeAfpSx(AFP_BOX_SIZING_SX, sx)}>
+        <FieldLabel fieldId={fieldId} sx={dependentLabelClass}>
           {label}
         </FieldLabel>
 
         <NumberField {...fieldProps} error={Boolean(errorMessage)} />
-      </div>
+      </Box>
     </ValidatedField>
   );
 }
-
 // =========================================================
 // QUESTION CARD
 // NEW: MUI YES / NO / PENDING VALIDATION
 // =========================================================
-
 function QuestionCard({
   number,
   label,
@@ -2424,13 +2213,40 @@ function QuestionCard({
   error = "",
 }: QuestionCardProps) {
   return (
-    <div className="rounded-xl border border-[#d6e3f0] bg-[#f5f9fd] p-4 sm:p-5">
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+        borderRadius: "12px",
+        border: "1px solid",
+        borderColor: "#d6e3f0",
+        backgroundColor: "#f5f9fd",
+        padding: "16px",
+        "@media (min-width: 640px)": { padding: "20px" },
+      })}
+    >
       <ValidatedField fieldId={fieldId} error={error}>
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            display: "grid",
+            gap: "12px",
+            "@media (min-width: 1024px)": {
+              gridTemplateColumns: "minmax(0,1fr) auto",
+              alignItems: "flex-start",
+            },
+          })}
+        >
           <FieldLabel
             fieldId={fieldId}
             component="p"
-            className="m-0 pt-2 text-(length:--afp-font-size-additional-information-question) font-(--afp-font-weight-additional-information-question) leading-5 text-[#173b69]"
+            sx={{
+              margin: "0px",
+              paddingTop: "8px",
+              fontSize: AFP_FONT_SIZE.additionalInformationQuestion,
+              fontWeight: AFP_FONT_WEIGHT.additionalInformationQuestion,
+              lineHeight: "20px",
+              color: "#173b69",
+            }}
           >
             {number}. {label}
           </FieldLabel>
@@ -2443,39 +2259,30 @@ function QuestionCard({
             error={Boolean(error)}
             errorId={`${fieldId}-error`}
           />
-        </div>
+        </Box>
       </ValidatedField>
 
       {children}
-    </div>
+    </Box>
   );
 }
-
 // =========================================================
 // ADDITIONAL INFORMATION SECTION
 // =========================================================
-
 function AdditionalInformationSection() {
   const { data, updateData, readOnly } = useAFPORIForm();
-
   // NEW: Shared Submit Form validation.
   const { errors, attempted } = useAFPValidation();
-
   const additional = data;
-
   // Existing local touched states — unchanged.
   const [additionalCountTouched, setAdditionalCountTouched] = useState(false);
-
   const [vaccinatedCountTouched, setVaccinatedCountTouched] = useState(false);
-
   const [explanationTouched, setExplanationTouched] = useState(false);
-
   const updateAdditional = (
     updater: (previous: AFPAdditionalInformation) => AFPAdditionalInformation,
   ) => {
     updateData(updater);
   };
-
   const updateAdditionalField = <K extends keyof AFPAdditionalInformation>(
     field: K,
     value: AFPAdditionalInformation[K],
@@ -2485,88 +2292,66 @@ function AdditionalInformationSection() {
       [field]: value,
     }));
   };
-
   // Question 1: Search for additional AFP cases
   const updateSearchStatus = (value: YesNoPending) => {
     updateAdditional((previous) => ({
       ...previous,
       searchForAdditionalCases: value,
-
       additionalCasesIdentified:
         value === "yes" ? previous.additionalCasesIdentified : null,
-
       numberOfAdditionalCases:
         value === "yes" ? previous.numberOfAdditionalCases : null,
     }));
-
     if (value !== "yes") {
       setAdditionalCountTouched(false);
     }
   };
-
   // Question 1: Additional AFP cases toggle
   const updateAdditionalCasesIdentified = (value: YesNo) => {
     updateAdditional((previous) => ({
       ...previous,
       additionalCasesIdentified: value,
-
       numberOfAdditionalCases:
         value === "yes" ? previous.numberOfAdditionalCases : null,
     }));
-
     if (value !== "yes") {
       setAdditionalCountTouched(false);
     }
   };
-
   // Question 2: Outbreak response immunization
   const updateOutbreakResponse = (value: YesNoPending) => {
     updateAdditional((previous) => ({
       ...previous,
       outbreakResponseImmunizationDone: value,
-
       numberOfChildrenVaccinated:
         value === "yes" ? previous.numberOfChildrenVaccinated : null,
-
       outbreakResponseExplanation:
         value === "no" ? previous.outbreakResponseExplanation : "",
     }));
-
     if (value !== "yes") {
       setVaccinatedCountTouched(false);
     }
-
     if (value !== "no") {
       setExplanationTouched(false);
     }
   };
-
   // =========================================================
   // VALIDATION FIELD IDS
   // =========================================================
-
   const searchStatusId = "additionalInformation.searchForAdditionalCases";
-
   const additionalCountId = "additionalInformation.numberOfAdditionalCases";
-
   const outbreakResponseId =
     "additionalInformation.outbreakResponseImmunizationDone";
-
   const vaccinatedCountId = "additionalInformation.numberOfChildrenVaccinated";
-
   const explanationId = "additionalInformation.outbreakResponseExplanation";
-
   // =========================================================
   // VALIDATION ERRORS
   //
   // Submission errors take priority.
   // Existing blur-time validation is retained.
   // =========================================================
-
   const searchStatusError = errors[searchStatusId] ?? "";
-
   const outbreakResponseError = errors[outbreakResponseId] ?? "";
-
   const additionalCountError = attempted
     ? errors[additionalCountId] ||
       (additionalCountTouched &&
@@ -2575,7 +2360,6 @@ function AdditionalInformationSection() {
         ? "Enter how many additional AFP cases were identified."
         : "")
     : "";
-
   const vaccinatedCountError = attempted
     ? errors[vaccinatedCountId] ||
       (vaccinatedCountTouched &&
@@ -2584,7 +2368,6 @@ function AdditionalInformationSection() {
         ? "Enter how many children were vaccinated."
         : "")
     : "";
-
   const explanationError = attempted
     ? errors[explanationId] ||
       (explanationTouched &&
@@ -2593,25 +2376,31 @@ function AdditionalInformationSection() {
         ? "Please explain why outbreak response immunization was not done."
         : "")
     : "";
-
   // =========================================================
   // SECTION UI — ORIGINAL LAYOUT PRESERVED
   // =========================================================
-
   return (
-    <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <Box
+      component="section"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
+    >
       {/* SECTION HEADER */}
-      <div className="border-b border-[#dce7f2] px-5 py-3 sm:px-7">
-        <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) text-[#173b69]">
-          Outbreak response immunization (ORI)
-        </h2>
-      </div>
+      <AFPPlainSectionHeader
+        title="Outbreak response immunization (ORI)"
+        sx={AFP_SECTION_HEADER_SX}
+      />
 
-      <div className="px-5 py-5 sm:px-7">
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_BODY_PADDING_SX)}
+      >
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_TWO_COLUMN_LAYOUT_SX)}
+        >
           {/* ===============================================
-              QUESTION 1
-             =============================================== */}
+            QUESTION 1
+           =============================================== */}
 
           <QuestionCard
             number={1}
@@ -2624,13 +2413,43 @@ function AdditionalInformationSection() {
             error={searchStatusError}
           >
             {additional.searchForAdditionalCases === "yes" && (
-              <div className="mt-4 w-max rounded-lg border border-[#cbdced] bg-[#eff6ff] px-4 py-4 sm:px-5">
+              <Box
+                component="div"
+                sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                  marginTop: "16px",
+                  width: "max-content",
+                  borderRadius: "8px",
+                  border: "1px solid",
+                  borderColor: "#cbdced",
+                  backgroundColor: "#eff6ff",
+                  paddingLeft: "16px",
+                  paddingRight: "16px",
+                  paddingTop: "16px",
+                  paddingBottom: "16px",
+                  "@media (min-width: 640px)": {
+                    paddingLeft: "20px",
+                    paddingRight: "20px",
+                  },
+                })}
+              >
                 {/* ADDITIONAL AFP CASES TOGGLE */}
 
-                <div className="flex flex-col gap-3 border-b border-[#d6e3f0] pb-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-(length:--afp-font-size-additional-information-toggle-label) font-(--afp-font-weight-additional-information-toggle-label) leading-5 text-[#173b69]">
+                <Box
+                  component="div"
+                  sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_INLINE_INFO_ROW_SX)}
+                >
+                  <Box
+                    component="p"
+                    sx={mergeAfpSx(AFP_PARAGRAPH_RESET_SX, {
+                      fontSize: AFP_FONT_SIZE.additionalInformationToggleLabel,
+                      fontWeight:
+                        AFP_FONT_WEIGHT.additionalInformationToggleLabel,
+                      lineHeight: "20px",
+                      color: "#173b69",
+                    })}
+                  >
                     Additional AFP cases identified?
-                  </p>
+                  </Box>
 
                   <ToggleSwitch
                     checked={additional.additionalCasesIdentified === "yes"}
@@ -2640,13 +2459,21 @@ function AdditionalInformationSection() {
                     disabled={readOnly}
                     ariaLabel="Additional AFP cases identified"
                   />
-                </div>
+                </Box>
 
                 {/* CONDITIONAL NUMBER FIELD */}
 
                 {additional.additionalCasesIdentified === "yes" && (
                   <NumberQuestionRow
-                    className="mt-4 grid gap-5 sm:grid-cols-[max-content_140px] sm:items-start"
+                    sx={{
+                      marginTop: "16px",
+                      display: "grid",
+                      gap: "20px",
+                      "@media (min-width: 640px)": {
+                        gridTemplateColumns: "max-content 140px",
+                        alignItems: "flex-start",
+                      },
+                    }}
                     fieldId={additionalCountId}
                     label="How many?"
                     value={additional.numberOfAdditionalCases}
@@ -2659,13 +2486,13 @@ function AdditionalInformationSection() {
                     errorMessage={additionalCountError}
                   />
                 )}
-              </div>
+              </Box>
             )}
           </QuestionCard>
 
           {/* ===============================================
-              QUESTION 2
-             =============================================== */}
+            QUESTION 2
+           =============================================== */}
 
           <QuestionCard
             number={2}
@@ -2681,7 +2508,15 @@ function AdditionalInformationSection() {
 
             {additional.outbreakResponseImmunizationDone === "yes" && (
               <NumberQuestionRow
-                className={`mt-4 border-t border-[#dce6f0] pt-4 ${countRowClass}`}
+                sx={mergeAfpSx(
+                  {
+                    marginTop: "16px",
+                    borderTop: "1px solid",
+                    borderColor: "#dce6f0",
+                    paddingTop: "16px",
+                  },
+                  countRowClass,
+                )}
                 fieldId={vaccinatedCountId}
                 label="How many children vaccinated?"
                 value={additional.numberOfChildrenVaccinated}
@@ -2698,16 +2533,37 @@ function AdditionalInformationSection() {
             {/* CONDITIONAL EXPLANATION */}
 
             {additional.outbreakResponseImmunizationDone === "no" && (
-              <div className="mt-4 flex flex-col gap-1 border-t border-[#dce6f0] pt-4">
+              <Box
+                component="div"
+                sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                  marginTop: "16px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "4px",
+                  borderTop: "1px solid",
+                  borderColor: "#dce6f0",
+                  paddingTop: "16px",
+                })}
+              >
                 <FieldLabel
                   fieldId={explanationId}
                   htmlFor="afp-ori-explanation"
-                  className="text-(length:--afp-font-size-additional-information-dependent-label) font-(--afp-font-weight-additional-information-dependent-label) leading-5 text-[#173b69]"
+                  sx={{
+                    fontSize: AFP_FONT_SIZE.additionalInformationDependentLabel,
+                    fontWeight:
+                      AFP_FONT_WEIGHT.additionalInformationDependentLabel,
+                    lineHeight: "20px",
+                    color: "#173b69",
+                  }}
                 >
                   Please explain why outbreak response immunization was not done
                 </FieldLabel>
 
-                <div className="min-w-0" data-afp-field={explanationId}>
+                <Box
+                  component="div"
+                  sx={mergeAfpSx(AFP_BOX_SIZING_SX, { minWidth: "0px" })}
+                  data-afp-field={explanationId}
+                >
                   <TextField
                     id="afp-ori-explanation"
                     value={additional.outbreakResponseExplanation}
@@ -2744,7 +2600,6 @@ function AdditionalInformationSection() {
                         borderRadius: "8px",
                         backgroundColor: "#ffffff",
                       },
-
                       "& input": {
                         py: "8px",
                         fontSize: AFP_FONT_SIZE.textInput,
@@ -2752,48 +2607,95 @@ function AdditionalInformationSection() {
                       },
                     }}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
           </QuestionCard>
-        </div>
+        </Box>
 
         {/* ===============================================
             PENDING INFORMATION NOTICE — UNCHANGED
            =============================================== */}
 
-        <div className="mt-5 rounded-lg border border-[#f0c97d] bg-[#fff8e9] px-4 py-3 sm:px-5">
-          <p className="m-0 text-(length:--afp-font-size-additional-information-notice) font-(--afp-font-weight-additional-information-notice) leading-5 text-[#8a5811]">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            marginTop: "20px",
+            borderRadius: "8px",
+            border: "1px solid",
+            borderColor: "#f0c97d",
+            backgroundColor: "#fff8e9",
+            paddingLeft: "16px",
+            paddingRight: "16px",
+            paddingTop: "12px",
+            paddingBottom: "12px",
+            "@media (min-width: 640px)": {
+              paddingLeft: "20px",
+              paddingRight: "20px",
+            },
+          })}
+        >
+          <Box
+            component="p"
+            sx={mergeAfpSx(AFP_PARAGRAPH_RESET_SX, {
+              margin: "0px",
+              fontSize: AFP_FONT_SIZE.additionalInformationNotice,
+              fontWeight: AFP_FONT_WEIGHT.additionalInformationNotice,
+              lineHeight: "20px",
+              color: "#8a5811",
+            })}
+          >
             If the answer to the question no 1 or 2 is Pending, complete
             activities within 7 days of AFP confirmation and share the updated
             form with EPI HQ.
-          </p>
-        </div>
-      </div>
-    </section>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }
-
 // ===== Merged source: ClinicalExaminationSection(3).tsx =====
 function ClinicalExaminationSection() {
   return (
-    <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <Box
+      component="section"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
+    >
       {/* SECTION HEADER */}
-      <div className="border-b border-[#dce7f2] px-5 py-3 sm:px-7">
-        <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) text-[#173b69]">
-          Clinical Examination
-        </h2>
-      </div>
+      <AFPPlainSectionHeader
+        title="Clinical Examination"
+        sx={AFP_SECTION_HEADER_SX}
+      />
 
       {/* REFLEXES & MUSCLE STRENGTH */}
-      <div className="grid grid-cols-1 items-stretch gap-5 px-5 py-5 sm:px-7 xl:grid-cols-[minmax(467px,1fr)_minmax(0,1.4fr)] xl:px-2">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          display: "grid",
+          gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+          alignItems: "stretch",
+          gap: "20px",
+          paddingLeft: "20px",
+          paddingRight: "20px",
+          paddingTop: "20px",
+          paddingBottom: "20px",
+          "@media (min-width: 640px)": {
+            paddingLeft: "28px",
+            paddingRight: "28px",
+          },
+          "@media (min-width: 1280px)": {
+            gridTemplateColumns: "minmax(467px,1fr) minmax(0,1.4fr)",
+            paddingLeft: "8px",
+            paddingRight: "8px",
+          },
+        })}
+      >
         <ReflexesSection />
         <MuscleStrengthSection />
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }
-
 // ===== Merged source: ClinicalInformationSection(20261102-054535).tsx =====
 type YesNoClinicalField =
   | "paralysisPresent"
@@ -2801,13 +2703,11 @@ type YesNoClinicalField =
   | "paralysisSuddenOnset"
   | "paralysisCausedByInjury"
   | "paralysisPresentAtBirth";
-
 interface ClinicalQuestion {
   number: number;
   label: string;
   field: YesNoClinicalField;
 }
-
 interface ClinicalYesNoQuestionProps {
   number: number;
   label: string;
@@ -2817,14 +2717,12 @@ interface ClinicalYesNoQuestionProps {
   fieldId: string;
   error?: string;
 }
-
 interface ClinicalDateQuestionProps {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   error?: string;
 }
-
 // Question configurations
 const leftQuestions: ClinicalQuestion[] = [
   {
@@ -2843,7 +2741,6 @@ const leftQuestions: ClinicalQuestion[] = [
     field: "paralysisSuddenOnset",
   },
 ];
-
 const rightQuestions: ClinicalQuestion[] = [
   {
     number: 5,
@@ -2856,14 +2753,25 @@ const rightQuestions: ClinicalQuestion[] = [
     field: "paralysisPresentAtBirth",
   },
 ];
-
 // Shared styling
-const questionRowClass =
-  "grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start";
-
-const questionLabelClass =
-  "m-0 pt-1 text-(length:--afp-font-size-clinical-question) font-(--afp-font-weight-clinical-question) leading-5 text-[#173b69]";
-
+const questionRowClass = {
+  display: "grid",
+  gap: "12px",
+  paddingTop: "16px",
+  paddingBottom: "16px",
+  "@media (min-width: 640px)": {
+    gridTemplateColumns: "minmax(0,1fr) auto",
+    alignItems: "flex-start",
+  },
+};
+const questionLabelClass = {
+  margin: "0px",
+  paddingTop: "4px",
+  fontSize: AFP_FONT_SIZE.clinicalQuestion,
+  fontWeight: AFP_FONT_WEIGHT.clinicalQuestion,
+  lineHeight: "20px",
+  color: "#173b69",
+};
 // Reusable Yes/No question
 function ClinicalYesNoQuestion({
   number,
@@ -2878,14 +2786,10 @@ function ClinicalYesNoQuestion({
     <ValidatedField
       fieldId={fieldId}
       error={error}
-      className="border-b border-[#dde7f0]"
+      sx={{ borderBottom: "1px solid", borderColor: "#dde7f0" }}
     >
-      <div className={questionRowClass}>
-        <FieldLabel
-          component="p"
-          fieldId={fieldId}
-          className={questionLabelClass}
-        >
+      <Box component="div" sx={mergeAfpSx(AFP_BOX_SIZING_SX, questionRowClass)}>
+        <FieldLabel component="p" fieldId={fieldId} sx={questionLabelClass}>
           {number}. {label}
         </FieldLabel>
 
@@ -2897,11 +2801,10 @@ function ClinicalYesNoQuestion({
           error={Boolean(error)}
           errorId={`${fieldId}-error`}
         />
-      </div>
+      </Box>
     </ValidatedField>
   );
 }
-
 // Date question
 function ClinicalDateQuestion({
   value,
@@ -2913,13 +2816,32 @@ function ClinicalDateQuestion({
     <ValidatedField
       fieldId="clinicalInformation.paralysisOnsetDate"
       error={error}
-      className="border-b border-[#dde7f0]"
+      sx={{ borderBottom: "1px solid", borderColor: "#dde7f0" }}
     >
-      <div className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_190px] sm:items-start">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          display: "grid",
+          gap: "12px",
+          paddingTop: "16px",
+          paddingBottom: "16px",
+          "@media (min-width: 640px)": {
+            gridTemplateColumns: "minmax(0,1fr) 190px",
+            alignItems: "flex-start",
+          },
+        })}
+      >
         <FieldLabel
           component="p"
           fieldId="clinicalInformation.paralysisOnsetDate"
-          className="m-0 pt-2 text-(length:--afp-font-size-clinical-question) font-(--afp-font-weight-clinical-question) leading-5 text-[#173b69]"
+          sx={{
+            margin: "0px",
+            paddingTop: "8px",
+            fontSize: AFP_FONT_SIZE.clinicalQuestion,
+            fontWeight: AFP_FONT_WEIGHT.clinicalQuestion,
+            lineHeight: "20px",
+            color: "#173b69",
+          }}
         >
           4. Date of paralysis onset
         </FieldLabel>
@@ -2932,21 +2854,18 @@ function ClinicalDateQuestion({
           ariaLabel="Date of paralysis onset"
           errorMessage={error}
         />
-      </div>
+      </Box>
     </ValidatedField>
   );
 }
-
 function ClinicalInformationSection() {
   const { data, updateData, readOnly } = useAFPForm();
   const { errors } = useAFPValidation();
-
   const clinicalInformation = data.clinicalInformation;
   const screeningStatus = getAFPScreeningStatus(clinicalInformation);
   const onsetGuidance = getAFPOnsetGuidance(
     clinicalInformation.paralysisOnsetDate,
   );
-
   // Update Yes/No answers and dependent sections
   const updateYesNoField = (field: YesNoClinicalField, value: YesNo) => {
     updateData((previous) => {
@@ -2954,41 +2873,32 @@ function ClinicalInformationSection() {
         ...previous.clinicalInformation,
         [field]: value,
       };
-
       const nextScreeningStatus = getAFPScreeningStatus(
         nextClinicalInformation,
       );
-
       const isEligible = nextScreeningStatus === "eligible";
       const isNotEligible = nextScreeningStatus === "not_eligible";
-
       return {
         ...previous,
         clinicalInformation: nextClinicalInformation,
-
         // Diagnosis is only retained for not-eligible screening
         screeningDiagnosis: isNotEligible ? previous.screeningDiagnosis : "",
-
         // Reset dependent sections when screening is not eligible
         signsSymptoms: isEligible
           ? previous.signsSymptoms
           : createInitialAFPSignsSymptoms(),
-
         vaccinationHistory: isEligible
           ? previous.vaccinationHistory
           : createInitialAFPVaccinationHistory(),
-
         travelHistory: isEligible
           ? previous.travelHistory
           : createInitialAFPTravelHistory(),
-
         clinicalExamination: isEligible
           ? previous.clinicalExamination
           : createInitialAFPClinicalExamination(),
       };
     });
   };
-
   // Update paralysis onset date
   const updateOnsetDate = (value: string) => {
     updateData((previous) => {
@@ -2996,14 +2906,12 @@ function ClinicalInformationSection() {
         ...previous.clinicalInformation,
         paralysisOnsetDate: value,
       };
-
       const nextStatus = getAFPScreeningStatus(nextClinicalInformation);
       const onsetAgeDays = getAFPOnsetAgeDays(value);
       // Preserve entered details during incomplete edits. Reset only when a
       // valid onset date establishes that the 180-day window was exceeded.
       const outsideWindow =
         onsetAgeDays !== null && onsetAgeDays > AFP_INVESTIGATION_MAX_DAYS;
-
       return {
         ...previous,
         clinicalInformation: nextClinicalInformation,
@@ -3024,7 +2932,6 @@ function ClinicalInformationSection() {
       };
     });
   };
-
   // Update screening diagnosis
   const updateScreeningDiagnosis = (value: string) => {
     updateData((previous) => ({
@@ -3032,7 +2939,6 @@ function ClinicalInformationSection() {
       screeningDiagnosis: value,
     }));
   };
-
   // Render reusable Yes/No questions
   const renderQuestion = ({ number, label, field }: ClinicalQuestion) => (
     <ClinicalYesNoQuestion
@@ -3046,18 +2952,36 @@ function ClinicalInformationSection() {
       error={errors[`clinicalInformation.${field}`]}
     />
   );
-
   return (
-    <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <Box
+      component="section"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
+    >
       {/* SECTION HEADER */}
-      <div className="border-b border-[#e0e8f0] px-5 py-3 sm:px-7">
-        <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) text-[#173b69]">
-          Clinical Information
-        </h2>
-      </div>
+      <AFPPlainSectionHeader
+        title="Clinical Information"
+        sx={AFP_CLINICAL_HEADER_SX}
+      />
 
       {/* CLINICAL QUESTIONS */}
-      <div className="grid grid-cols-1 px-5 pb-5 sm:px-7 lg:grid-cols-2 lg:gap-x-10">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          display: "grid",
+          gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+          paddingLeft: "20px",
+          paddingRight: "20px",
+          paddingBottom: "20px",
+          "@media (min-width: 640px)": {
+            paddingLeft: "28px",
+            paddingRight: "28px",
+          },
+          "@media (min-width: 1024px)": {
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            columnGap: "40px",
+          },
+        })}
+      >
         {/* LEFT: QUESTIONS 1–3 */}
         <div>{leftQuestions.map(renderQuestion)}</div>
 
@@ -3072,41 +2996,71 @@ function ClinicalInformationSection() {
 
           {rightQuestions.map(renderQuestion)}
         </div>
-      </div>
+      </Box>
 
       {/* Onset-specific surveillance guidance (does not alter stored data). */}
       {onsetGuidance === "no_investigation" && (
-        <div
+        <Box
+          component="div"
           role="status"
-          className="mx-5 mb-4 rounded-lg border border-[#f0cf8c] bg-[#fff9ec] px-4 py-3 text-[#8a5a13] sm:mx-7"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SCREENING_STATUS_PANEL_SX)}
         >
           As this AFP case is reported after 6 months of onset of paralysis, no
           need to investigate the case but local effort should be taken to
           strengthen surveillance with this evidence of surveillance failure.
-        </div>
+        </Box>
       )}
       {onsetGuidance === "investigate_without_stool" &&
         screeningStatus === "eligible" && (
-          <div
+          <Box
+            component="div"
             role="status"
-            className="mx-5 mb-4 rounded-lg border border-[#f0cf8c] bg-[#fff9ec] px-4 py-3 text-[#8a5a13] sm:mx-7"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SCREENING_STATUS_PANEL_SX)}
           >
             As this AFP case is reported after 3 months of onset, the case
             investigation should be done but no stool collection is indicated
             including contact sample collection.
-          </div>
+          </Box>
         )}
 
       {/* SCREENING DIAGNOSIS */}
       {screeningStatus === "not_eligible" && (
-        <div className="mx-5 mb-5 rounded-lg border border-[#f0cf8c] bg-[#fff9ec] px-4 py-4 sm:mx-7 sm:px-5">
-          <label
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            marginLeft: "20px",
+            marginRight: "20px",
+            marginBottom: "20px",
+            borderRadius: "8px",
+            border: "1px solid",
+            borderColor: "#f0cf8c",
+            backgroundColor: "#fff9ec",
+            paddingLeft: "16px",
+            paddingRight: "16px",
+            paddingTop: "16px",
+            paddingBottom: "16px",
+            "@media (min-width: 640px)": {
+              marginLeft: "28px",
+              marginRight: "28px",
+              paddingLeft: "20px",
+              paddingRight: "20px",
+            },
+          })}
+        >
+          <Box
+            component="label"
             htmlFor="afp-screening-diagnosis"
-            className="mb-2 block text-(length:--afp-font-size-clinical-diagnosis-label) font-(--afp-font-weight-clinical-diagnosis-label) text-[#8a5a13]"
+            sx={{
+              marginBottom: "8px",
+              display: "block",
+              fontSize: AFP_FONT_SIZE.clinicalDiagnosisLabel,
+              fontWeight: AFP_FONT_WEIGHT.clinicalDiagnosisLabel,
+              color: "#8a5a13",
+            }}
           >
             Bases on your answer the case is not affected with AFP. Specify the
             diagnosis, if known:
-          </label>
+          </Box>
 
           <TextField
             id="afp-screening-diagnosis"
@@ -3133,61 +3087,72 @@ function ClinicalInformationSection() {
               },
             }}
           />
-        </div>
+        </Box>
       )}
-    </section>
+    </Box>
   );
 }
-
 // ===== Merged source: MuscleStrengthSection(2).tsx =====
 type MuscleSide = "right" | "left";
 type MuscleRegion = "upperLimb" | "lowerLimb";
-
 type MuscleRegionFields = {
   upperLimb: AFPUpperLimbMuscleStrength;
   lowerLimb: AFPLowerLimbMuscleStrength;
 };
-
 interface MuscleStrengthRowProps {
   label: string;
   value: AFPMuscleStrengthPair;
-
   // NEW: Validation
   fieldId: string;
   errors: Record<string, string>;
-
   onChange: (side: MuscleSide, value: MuscleScore) => void;
-
   disabled?: boolean;
 }
-
 interface MuscleStrengthTableProps {
   title: string;
   children: ReactNode;
 }
-
 // =========================================================
 // EXISTING CONFIGURATION
 // =========================================================
-
 const sides = [
   { key: "right", title: "Rt" },
   { key: "left", title: "Lt" },
 ] as const;
-
-const tableGridClass =
-  "grid grid-cols-1 sm:grid-cols-[minmax(130px,0.75fr)_minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[105px_minmax(0,1fr)_minmax(0,1fr)] xl:gap-x-1";
-
-const mobileSideLabelClass =
-  "mb-1 block text-(length:--afp-font-size-muscle-mobile-column-label) font-(--afp-font-weight-muscle-mobile-column-label) uppercase tracking-wide text-[#64748b] sm:hidden";
-
-const desktopSideLabelClass =
-  "hidden text-center text-(length:--afp-font-size-muscle-desktop-column-label) font-(--afp-font-weight-muscle-desktop-column-label) uppercase tracking-wide text-[#52677e] sm:block";
-
+const tableGridClass = {
+  display: "grid",
+  gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+  "@media (min-width: 640px)": {
+    gridTemplateColumns: "minmax(130px,0.75fr) minmax(0,1fr) minmax(0,1fr)",
+  },
+  "@media (min-width: 1280px)": {
+    gridTemplateColumns: "105px minmax(0,1fr) minmax(0,1fr)",
+    columnGap: "4px",
+  },
+};
+const mobileSideLabelClass = {
+  marginBottom: "4px",
+  display: "block",
+  fontSize: AFP_FONT_SIZE.muscleMobileColumnLabel,
+  fontWeight: AFP_FONT_WEIGHT.muscleMobileColumnLabel,
+  textTransform: "uppercase",
+  letterSpacing: "0.025em",
+  color: "#64748b",
+  "@media (min-width: 640px)": { display: "none" },
+};
+const desktopSideLabelClass = {
+  display: "none",
+  textAlign: "center",
+  fontSize: AFP_FONT_SIZE.muscleDesktopColumnLabel,
+  fontWeight: AFP_FONT_WEIGHT.muscleDesktopColumnLabel,
+  textTransform: "uppercase",
+  letterSpacing: "0.025em",
+  color: "#52677e",
+  "@media (min-width: 640px)": { display: "block" },
+};
 // =========================================================
 // MUSCLE STRENGTH ROW — MUI v9 VALIDATION
 // =========================================================
-
 function MuscleStrengthRow({
   label,
   value,
@@ -3197,26 +3162,50 @@ function MuscleStrengthRow({
   disabled = false,
 }: MuscleStrengthRowProps) {
   return (
-    <div
-      className={`${tableGridClass} gap-3 border-t border-[#e1e9f1] px-3 py-3 sm:items-start sm:px-4`}
+    <Box
+      component="div"
+      sx={mergeAfpSx(
+        AFP_BOX_SIZING_SX,
+        mergeAfpSx(tableGridClass, {
+          gap: "12px",
+          borderTop: "1px solid",
+          borderColor: "#e1e9f1",
+          paddingLeft: "12px",
+          paddingRight: "12px",
+          paddingTop: "12px",
+          paddingBottom: "12px",
+          "@media (min-width: 640px)": {
+            alignItems: "flex-start",
+            paddingLeft: "16px",
+            paddingRight: "16px",
+          },
+        }),
+      )}
     >
-      <div className="pt-0 sm:pt-2">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          paddingTop: "0px",
+          "@media (min-width: 640px)": { paddingTop: "8px" },
+        })}
+      >
         <FieldLabel
           component="span"
           fieldId={`${fieldId}.right`}
-          className="text-(length:--afp-font-size-muscle-field-label) font-(--afp-font-weight-muscle-field-label) text-[#334155]"
+          sx={{
+            fontSize: AFP_FONT_SIZE.muscleFieldLabel,
+            fontWeight: AFP_FONT_WEIGHT.muscleFieldLabel,
+            color: "#334155",
+          }}
         >
           {label}
         </FieldLabel>
-      </div>
+      </Box>
 
       {sides.map(({ key, title }) => {
         const inputFieldId = `${fieldId}.${key}`;
-
         const errorMessage = errors[inputFieldId] ?? "";
-
         const hasError = Boolean(errorMessage);
-
         return (
           <FormControl
             key={key}
@@ -3228,19 +3217,16 @@ function MuscleStrengthRow({
             aria-invalid={hasError || undefined}
             sx={(theme) => ({
               minWidth: 0,
-
               // MUI v9 error border for the existing
               // MuscleStrengthSelect component.
               ...(hasError && {
                 "& .MuiOutlinedInput-notchedOutline": {
                   borderColor: `${theme.palette.error.main} !important`,
                 },
-
                 "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline":
                   {
                     borderColor: `${theme.palette.error.main} !important`,
                   },
-
                 "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline":
                   {
                     borderColor: `${theme.palette.error.main} !important`,
@@ -3248,7 +3234,9 @@ function MuscleStrengthRow({
               }),
             })}
           >
-            <span className={mobileSideLabelClass}>{title}</span>
+            <Box component="span" sx={mobileSideLabelClass}>
+              {title}
+            </Box>
 
             {/* EXISTING SELECT — UNCHANGED */}
             <MuscleStrengthSelect
@@ -3277,52 +3265,76 @@ function MuscleStrengthRow({
           </FormControl>
         );
       })}
-    </div>
+    </Box>
   );
 }
-
 // =========================================================
 // MUSCLE STRENGTH TABLE — UNCHANGED
 // =========================================================
-
 function MuscleStrengthTable({ title, children }: MuscleStrengthTableProps) {
   return (
-    <div className="overflow-hidden rounded-lg border border-[#d5e1ed] bg-white">
-      <div
-        className={`${tableGridClass} bg-[#eef5fc] px-3 py-3 sm:items-center sm:px-4`}
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+        overflow: "hidden",
+        borderRadius: "8px",
+        border: "1px solid",
+        borderColor: "#d5e1ed",
+        backgroundColor: "#ffffff",
+      })}
+    >
+      <Box
+        component="div"
+        sx={mergeAfpSx(
+          AFP_BOX_SIZING_SX,
+          mergeAfpSx(tableGridClass, {
+            backgroundColor: "#eef5fc",
+            paddingLeft: "12px",
+            paddingRight: "12px",
+            paddingTop: "12px",
+            paddingBottom: "12px",
+            "@media (min-width: 640px)": {
+              alignItems: "center",
+              paddingLeft: "16px",
+              paddingRight: "16px",
+            },
+          }),
+        )}
       >
-        <h4 className="m-0 text-(length:--afp-font-size-muscle-table-title) font-(--afp-font-weight-muscle-table-title) text-[#173b69]">
+        <Box
+          component="h4"
+          sx={mergeAfpSx(AFP_HEADING_RESET_SX, {
+            margin: "0px",
+            fontSize: AFP_FONT_SIZE.muscleTableTitle,
+            fontWeight: AFP_FONT_WEIGHT.muscleTableTitle,
+            color: "#173b69",
+          })}
+        >
           {title}
-        </h4>
+        </Box>
 
         {sides.map(({ key, title: heading }) => (
-          <span key={key} className={desktopSideLabelClass}>
+          <Box component="span" key={key} sx={desktopSideLabelClass}>
             {heading}
-          </span>
+          </Box>
         ))}
-      </div>
+      </Box>
 
       {children}
-    </div>
+    </Box>
   );
 }
-
 // =========================================================
 // MUSCLE STRENGTH SECTION
 // =========================================================
-
 function MuscleStrengthSection() {
   const { data, updateData, readOnly } = useAFPForm();
-
   // NEW: Shared Submit Form validation
   const { errors } = useAFPValidation();
-
   const muscleStrength = data.clinicalExamination.muscleStrength;
-
   // =======================================================
   // EXISTING UPDATE FUNCTION — UNCHANGED
   // =======================================================
-
   const updateMuscleStrength = <Region extends MuscleRegion>(
     region: Region,
     field: keyof MuscleRegionFields[Region],
@@ -3331,11 +3343,8 @@ function MuscleStrengthSection() {
   ) => {
     updateData((previous) => {
       const examination = previous.clinicalExamination;
-
       const previousStrength = examination.muscleStrength;
-
       const previousRegion = previousStrength[region];
-
       return {
         ...previous,
         clinicalExamination: {
@@ -3354,18 +3363,35 @@ function MuscleStrengthSection() {
       };
     });
   };
-
   // =======================================================
   // SECTION UI
   // =======================================================
-
   return (
-    <div className="h-full min-w-0 self-stretch rounded-xl border border-[#d9e5f1] bg-[#f8fbff] p-4 sm:p-5">
-      <h3 className="m-0 mb-4 text-(length:--afp-font-size-panel-heading) font-(--afp-font-weight-panel-heading) text-[#173b69]">
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+        height: "100%",
+        minWidth: "0px",
+        alignSelf: "stretch",
+        borderRadius: "12px",
+        border: "1px solid",
+        borderColor: "#d9e5f1",
+        backgroundColor: "#f8fbff",
+        padding: "16px",
+        "@media (min-width: 640px)": { padding: "20px" },
+      })}
+    >
+      <Box
+        component="h3"
+        sx={mergeAfpSx(AFP_HEADING_RESET_SX, AFP_SUBSECTION_TITLE_SX)}
+      >
         Muscle Strength
-      </h3>
+      </Box>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_TWO_COLUMN_LAYOUT_SX)}
+      >
         {/* UPPER LIMB */}
         <MuscleStrengthTable title="Upper Limb">
           {UPPER_LIMB_MUSCLE_FIELDS.map(({ key, label }) => (
@@ -3399,24 +3425,20 @@ function MuscleStrengthSection() {
             />
           ))}
         </MuscleStrengthTable>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
-
 // ===== Merged source: PreviousHealthcareContactsSection(2).tsx =====
 interface PreviousHealthcareContactsSectionProps {
   suspectedDiagnosisOptions?: AFPSuspectedDiagnosisOption[];
 }
-
 type ContactTextField = "providerName" | "address" | "actionTakenPlanned";
-
 type EditableContactField =
   | ContactTextField
   | "dateCaseVisited"
   | "alreadyInNetwork"
   | "reportedCase";
-
 interface CompactTextFieldProps {
   id?: string;
   value: string;
@@ -3430,7 +3452,6 @@ interface CompactTextFieldProps {
   error?: boolean;
   errorId?: string;
 }
-
 interface ContactBlockProps {
   contact: AFPHealthcareContact;
   index: number;
@@ -3444,35 +3465,39 @@ interface ContactBlockProps {
   disabled?: boolean;
   compactLayout?: boolean;
 }
-
 interface SelectOption {
   value: string;
   label: string;
 }
-
 interface OptionsSelectProps {
   value: string | null;
   options: readonly SelectOption[];
   onChange: (event: SelectChangeEvent<string>) => void;
   placeholder: string;
-  placeholderClassName: string;
+  placeholderSx: SxProps<Theme>;
   ariaLabel: string;
   disabled: boolean;
   wrapMenuItems?: boolean;
   error?: boolean;
   errorId?: string;
 }
-
 // =========================================================
 // SHARED STYLING
 // =========================================================
-
-const contactLabelClass =
-  "mb-1.5 block text-(length:--afp-font-size-contact-field-label) font-(--afp-font-weight-contact-field-label) text-[#173b69]";
-
-const sideLabelClass =
-  "mb-1.5 block text-(length:--afp-font-size-contact-side-label) font-(--afp-font-weight-contact-side-label) text-[#617996]";
-
+const contactLabelClass = {
+  marginBottom: "6px",
+  display: "block",
+  fontSize: AFP_FONT_SIZE.contactFieldLabel,
+  fontWeight: AFP_FONT_WEIGHT.contactFieldLabel,
+  color: "#173b69",
+};
+const sideLabelClass = {
+  marginBottom: "6px",
+  display: "block",
+  fontSize: AFP_FONT_SIZE.contactSideLabel,
+  fontWeight: AFP_FONT_WEIGHT.contactSideLabel,
+  color: "#617996",
+};
 const selectSx = {
   minHeight: 40,
   borderRadius: "7px",
@@ -3480,13 +3505,12 @@ const selectSx = {
   fontSize: AFP_FONT_SIZE.standardDropdown,
   fontWeight: AFP_FONT_WEIGHT.standardDropdown,
 };
-
-const errorSpacing = "[&_.MuiFormHelperText-root]:mt-2!";
-
+const errorSpacing = {
+  "& .MuiFormHelperText-root": { marginTop: "8px !important" },
+};
 // =========================================================
 // TEXT QUESTIONS
 // =========================================================
-
 const textQuestions = [
   {
     field: "providerName",
@@ -3516,12 +3540,10 @@ const textQuestions = [
   ariaSuffix: string;
   maxLength: number;
 }[];
-
 // =========================================================
 // COMPACT TEXT FIELD
 // Native MUI error property added.
 // =========================================================
-
 function CompactTextField({
   id,
   value,
@@ -3573,18 +3595,16 @@ function CompactTextField({
     />
   );
 }
-
 // =========================================================
 // OPTIONS SELECT
 // MUI FormControl error support added.
 // =========================================================
-
 function OptionsSelect({
   value,
   options,
   onChange,
   placeholder,
-  placeholderClassName,
+  placeholderSx,
   ariaLabel,
   disabled,
   wrapMenuItems = false,
@@ -3602,7 +3622,9 @@ function OptionsSelect({
         aria-describedby={error ? errorId : undefined}
         renderValue={(selected) =>
           !selected ? (
-            <span className={placeholderClassName}>{placeholder}</span>
+            <Box component="span" sx={placeholderSx}>
+              {placeholder}
+            </Box>
           ) : (
             (options.find((option) => option.value === selected)?.label ??
             selected)
@@ -3633,18 +3655,14 @@ function OptionsSelect({
     </FormControl>
   );
 }
-
 // =========================================================
 // STABLE CONTACT VALIDATION ID
 // =========================================================
-
 const contactFieldId = (contactId: string, field: string) =>
   `previousHealthcareContacts.contacts.${contactId}.${field}`;
-
 // =========================================================
 // REUSABLE CONTACT TEXT QUESTION
 // =========================================================
-
 function ContactTextQuestion({
   question,
   contact,
@@ -3661,12 +3679,10 @@ function ContactTextQuestion({
   errors: AFPValidationErrors;
 }) {
   const fieldId = contactFieldId(contact.id, question.field);
-
   const error = errors[fieldId] ?? "";
-
   return (
-    <ValidatedField fieldId={fieldId} error={error} className={errorSpacing}>
-      <FieldLabel fieldId={fieldId} className={contactLabelClass}>
+    <ValidatedField fieldId={fieldId} error={error} sx={errorSpacing}>
+      <FieldLabel fieldId={fieldId} sx={contactLabelClass}>
         {question.label}
       </FieldLabel>
 
@@ -3683,11 +3699,9 @@ function ContactTextQuestion({
     </ValidatedField>
   );
 }
-
 // =========================================================
 // INDIVIDUAL HEALTHCARE CONTACT
 // =========================================================
-
 function ContactBlock({
   contact,
   index,
@@ -3702,23 +3716,47 @@ function ContactBlock({
   compactLayout = false,
 }: ContactBlockProps) {
   const contactNumber = index + 1;
-
   const dateId = contactFieldId(contact.id, "dateCaseVisited");
-
   const networkId = contactFieldId(contact.id, "alreadyInNetwork");
-
   const reportId = contactFieldId(contact.id, "reportedCase");
-
   const dateError = errors[dateId] ?? "";
   const networkError = errors[networkId] ?? "";
   const reportError = errors[reportId] ?? "";
-
   return (
-    <div className="w-full min-w-0 rounded-xl border border-[#d8e5f2] bg-[#f8fbff] p-4 sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h4 className="m-0 text-(length:--afp-font-size-contact-card-heading) font-(--afp-font-weight-contact-card-heading) text-[#173b69]">
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+        width: "100%",
+        minWidth: "0px",
+        borderRadius: "12px",
+        border: "1px solid",
+        borderColor: "#d8e5f2",
+        backgroundColor: "#f8fbff",
+        padding: "16px",
+        "@media (min-width: 640px)": { padding: "20px" },
+      })}
+    >
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          marginBottom: "16px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+        })}
+      >
+        <Box
+          component="h4"
+          sx={mergeAfpSx(AFP_HEADING_RESET_SX, {
+            margin: "0px",
+            fontSize: AFP_FONT_SIZE.contactCardHeading,
+            fontWeight: AFP_FONT_WEIGHT.contactCardHeading,
+            color: "#173b69",
+          })}
+        >
           Contact {contactNumber}
-        </h4>
+        </Box>
 
         {canRemove && (
           <Button
@@ -3739,9 +3777,14 @@ function ContactBlock({
             Remove
           </Button>
         )}
-      </div>
+      </Box>
 
-      <div className="space-y-4">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          "& > :not([hidden]) ~ :not([hidden])": { marginTop: "16px" },
+        })}
+      >
         {/* QUESTIONS 1 & 2 */}
 
         {textQuestions.slice(0, 2).map((question) => (
@@ -3758,10 +3801,31 @@ function ContactBlock({
 
         {/* QUESTIONS 3, 4 & 5 */}
 
-        <div
-          className={`grid gap-4 md:grid-cols-[170px_minmax(0,240px)_minmax(0,240px)] md:items-start ${
-            compactLayout ? "lg:grid-cols-1 2xl:grid-cols-2" : ""
-          }`}
+        <Box
+          component="div"
+          sx={mergeAfpSx(
+            AFP_BOX_SIZING_SX,
+            mergeAfpSx(
+              {
+                display: "grid",
+                gap: "16px",
+                "@media (min-width: 768px)": {
+                  gridTemplateColumns: "170px minmax(0,240px) minmax(0,240px)",
+                  alignItems: "flex-start",
+                },
+              },
+              compactLayout
+                ? {
+                    "@media (min-width: 1024px)": {
+                      gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+                    },
+                    "@media (min-width: 1536px)": {
+                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                    },
+                  }
+                : {},
+            ),
+          )}
         >
           {/* QUESTION 3 — DATE */}
 
@@ -3769,9 +3833,9 @@ function ContactBlock({
             fieldId={dateId}
             error={dateError}
             // showMessage={false}
-            className={`min-w-0 ${errorSpacing}`}
+            sx={mergeAfpSx({ minWidth: "0px" }, errorSpacing)}
           >
-            <FieldLabel fieldId={dateId} className={contactLabelClass}>
+            <FieldLabel fieldId={dateId} sx={contactLabelClass}>
               3. Dates case visited
             </FieldLabel>
 
@@ -3790,9 +3854,9 @@ function ContactBlock({
           <ValidatedField
             fieldId={networkId}
             error={networkError}
-            className={`min-w-0 ${errorSpacing}`}
+            sx={mergeAfpSx({ minWidth: "0px" }, errorSpacing)}
           >
-            <FieldLabel fieldId={networkId} className={contactLabelClass}>
+            <FieldLabel fieldId={networkId} sx={contactLabelClass}>
               4. Already in network?
             </FieldLabel>
 
@@ -3811,9 +3875,9 @@ function ContactBlock({
           <ValidatedField
             fieldId={reportId}
             error={reportError}
-            className={`min-w-0 ${errorSpacing}`}
+            sx={mergeAfpSx({ minWidth: "0px" }, errorSpacing)}
           >
-            <FieldLabel fieldId={reportId} className={contactLabelClass}>
+            <FieldLabel fieldId={reportId} sx={contactLabelClass}>
               5. Did they / person report the case?
             </FieldLabel>
 
@@ -3826,7 +3890,7 @@ function ContactBlock({
               errorId={`${reportId}-error`}
             />
           </ValidatedField>
-        </div>
+        </Box>
 
         {/* QUESTION 6 */}
 
@@ -3838,31 +3902,25 @@ function ContactBlock({
           disabled={disabled}
           errors={errors}
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
-
 // =========================================================
 // PREVIOUS HEALTHCARE CONTACTS SECTION
 // =========================================================
-
 function PreviousHealthcareContactsSection({
   suspectedDiagnosisOptions = [],
 }: PreviousHealthcareContactsSectionProps) {
   const { data, updateData, readOnly } = useAFPForm();
-
   const { errors } = useAFPValidation();
-
   const history = data.previousHealthcareContacts;
-
   // Keep "Other" available even when the choices are supplied by another service.
   const diagnosisOptions = suspectedDiagnosisOptions.some(
     (option) => option.value === "Other",
   )
     ? suspectedDiagnosisOptions
     : [...suspectedDiagnosisOptions, { value: "Other", label: "Other" }];
-
   // A previously saved free-text diagnosis is represented as "Other" in the
   // dropdown, while its actual disease name remains in suspectedDiagnosis.
   const isOtherDiagnosis =
@@ -3871,11 +3929,9 @@ function PreviousHealthcareContactsSection({
       !diagnosisOptions.some(
         (option) => option.value === history.suspectedDiagnosis,
       ));
-
   // =======================================================
   // EXISTING UPDATE FUNCTIONS — UNCHANGED
   // =======================================================
-
   const updateHistory = (
     updater: (
       previous: AFPPreviousHealthcareContacts,
@@ -3886,7 +3942,6 @@ function PreviousHealthcareContactsSection({
       previousHealthcareContacts: updater(previous.previousHealthcareContacts),
     }));
   };
-
   // Update contact by ID
   const updateContact = (
     id: string,
@@ -3899,7 +3954,6 @@ function PreviousHealthcareContactsSection({
       ),
     }));
   };
-
   // Shared contact field updater
   const updateContactField = <K extends EditableContactField>(
     id: string,
@@ -3911,7 +3965,6 @@ function PreviousHealthcareContactsSection({
       [field]: value,
     }));
   };
-
   // Add contact
   const addContact = () => {
     updateHistory((previous) => ({
@@ -3919,21 +3972,18 @@ function PreviousHealthcareContactsSection({
       contacts: [...previous.contacts, createInitialAFPHealthcareContact()],
     }));
   };
-
   // Remove contact
   const removeContact = (id: string) => {
     updateHistory((previous) => {
       if (previous.contacts.length <= 1) {
         return previous;
       }
-
       return {
         ...previous,
         contacts: previous.contacts.filter((contact) => contact.id !== id),
       };
     });
   };
-
   // First contact category
   const updateFirstContactCategory = (value: AFPFirstContactCategory) => {
     updateHistory((previous) => ({
@@ -3943,56 +3993,60 @@ function PreviousHealthcareContactsSection({
         value === "Other" ? previous.firstContactCategoryOther : "",
     }));
   };
-
   const handleCategoryChange = (event: SelectChangeEvent<string>) => {
     const option = FIRST_CONTACT_CATEGORY_OPTIONS.find(
       (item) => item.value === event.target.value,
     );
-
     if (option) {
       updateFirstContactCategory(option.value);
     }
   };
-
   // Suspected diagnosis
   const handleDiagnosisChange = (event: SelectChangeEvent<string>) => {
     const option = diagnosisOptions.find(
       (item) => item.value === event.target.value,
     );
-
     if (!option) return;
-
     updateHistory((previous) => ({
       ...previous,
       suspectedDiagnosis: option.value,
     }));
   };
-
   // =======================================================
   // VALIDATION FIELD IDS
   // =======================================================
-
   const categoryId = "previousHealthcareContacts.firstContactCategory";
-
   const categoryOtherId =
     "previousHealthcareContacts.firstContactCategoryOther";
-
   const commentsId = "previousHealthcareContacts.additionalComments";
-
   const diagnosisId = "previousHealthcareContacts.suspectedDiagnosis";
   // UI-only validation path: the API continues to send suspectedDiagnosis.
   const diagnosisOtherId = "previousHealthcareContacts.suspectedDiagnosisOther";
-
   // =======================================================
   // UI — ORIGINAL LAYOUT PRESERVED
   // =======================================================
-
   return (
-    <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <Box
+      component="section"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
+    >
       {/* SECTION HEADER */}
 
-      <div className="border-b border-[#dce7f2] px-5 py-3 sm:px-7">
-        <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) uppercase leading-6 text-[#173b69]">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_HEADER_SX)}
+      >
+        <Box
+          component="h2"
+          sx={mergeAfpSx(AFP_HEADING_RESET_SX, {
+            margin: "0px",
+            fontSize: AFP_FONT_SIZE.sectionHeading,
+            fontWeight: AFP_FONT_WEIGHT.sectionHeading,
+            textTransform: "uppercase",
+            lineHeight: "24px",
+            color: "#173b69",
+          })}
+        >
           History of Previous Contacts with Health Care Providers After Date of
           Paralysis Onset
           <Typography
@@ -4004,17 +4058,60 @@ function PreviousHealthcareContactsSection({
           >
             Start from most recent contracts and proceed accordingly.
           </Typography>
-        </h2>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="px-0">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          paddingLeft: "0px",
+          paddingRight: "0px",
+        })}
+      >
         {/* CONTACTS CONTAINER */}
 
-        <div className="mx-0 w-full overflow-hidden border border-[#d8e5f2] bg-white">
-          <div className="flex flex-col gap-3 border-b border-[#d8e5f2] bg-[#f8fbff] px-4 py-3 sm:flex-row sm:items-center">
-            <h3 className="m-0 text-(length:--afp-font-size-panel-heading) font-(--afp-font-weight-panel-heading) text-[#2563b8]">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            marginLeft: "0px",
+            marginRight: "0px",
+            width: "100%",
+            overflow: "hidden",
+            border: "1px solid",
+            borderColor: "#d8e5f2",
+            backgroundColor: "#ffffff",
+          })}
+        >
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+              borderBottom: "1px solid",
+              borderColor: "#d8e5f2",
+              backgroundColor: "#f8fbff",
+              paddingLeft: "16px",
+              paddingRight: "16px",
+              paddingTop: "12px",
+              paddingBottom: "12px",
+              "@media (min-width: 640px)": {
+                flexDirection: "row",
+                alignItems: "center",
+              },
+            })}
+          >
+            <Box
+              component="h3"
+              sx={mergeAfpSx(AFP_HEADING_RESET_SX, {
+                margin: "0px",
+                fontSize: AFP_FONT_SIZE.panelHeading,
+                fontWeight: AFP_FONT_WEIGHT.panelHeading,
+                color: "#2563b8",
+              })}
+            >
               CONTACTS
-            </h3>
+            </Box>
 
             <Button
               type="button"
@@ -4039,16 +4136,34 @@ function PreviousHealthcareContactsSection({
             >
               + Add more contacts
             </Button>
-          </div>
+          </Box>
 
           {/* CONTACT LIST — RESPONSIVE GRID */}
 
-          <div
-            className={
+          <Box
+            component="div"
+            sx={mergeAfpSx(
+              AFP_BOX_SIZING_SX,
               history.contacts.length > 1
-                ? "grid grid-cols-1 items-start gap-4 p-3 sm:p-4 lg:grid-cols-2"
-                : "space-y-4 p-3 sm:p-4"
-            }
+                ? {
+                    display: "grid",
+                    gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+                    alignItems: "flex-start",
+                    gap: "16px",
+                    padding: "12px",
+                    "@media (min-width: 640px)": { padding: "16px" },
+                    "@media (min-width: 1024px)": {
+                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                    },
+                  }
+                : {
+                    "& > :not([hidden]) ~ :not([hidden])": {
+                      marginTop: "16px",
+                    },
+                    padding: "12px",
+                    "@media (min-width: 640px)": { padding: "16px" },
+                  },
+            )}
           >
             {history.contacts.map((contact, index) => (
               <ContactBlock
@@ -4074,26 +4189,47 @@ function PreviousHealthcareContactsSection({
                 errors={errors}
               />
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* ===================================================
     BOTTOM FIELDS
    =================================================== */}
 
-        <div className="m-5 grid gap-5 lg:grid-cols-[minmax(220px,0.75fr)_minmax(320px,1.5fr)]">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            margin: "20px",
+            display: "grid",
+            gap: "20px",
+            "@media (min-width: 1024px)": {
+              gridTemplateColumns: "minmax(220px,0.75fr) minmax(320px,1.5fr)",
+            },
+          })}
+        >
           {/* LEFT COLUMN: FIRST CONTACT CATEGORY & SUSPECTED DIAGNOSIS */}
-          <div className="space-y-5">
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+              "& > :not([hidden]) ~ :not([hidden])": { marginTop: "20px" },
+            })}
+          >
             {/* FIRST CONTACT CATEGORY */}
             <div>
               <ValidatedField
                 fieldId={categoryId}
                 error={errors[categoryId]}
-                className={errorSpacing}
+                sx={errorSpacing}
               >
                 <FieldLabel
                   fieldId={categoryId}
-                  className="mb-1.5 block text-(length:--afp-font-size-contact-category-label) font-(--afp-font-weight-contact-category-label) text-[#355b88]"
+                  sx={{
+                    marginBottom: "6px",
+                    display: "block",
+                    fontSize: AFP_FONT_SIZE.contactCategoryLabel,
+                    fontWeight: AFP_FONT_WEIGHT.contactCategoryLabel,
+                    color: "#355b88",
+                  }}
                 >
                   Category of the first contact:
                 </FieldLabel>
@@ -4103,7 +4239,7 @@ function PreviousHealthcareContactsSection({
                   options={FIRST_CONTACT_CATEGORY_OPTIONS}
                   onChange={handleCategoryChange}
                   placeholder="List of the Contacts"
-                  placeholderClassName="text-[#64748b]"
+                  placeholderSx={{ color: "#64748b" }}
                   ariaLabel="Category of the first contact"
                   disabled={readOnly}
                   error={Boolean(errors[categoryId])}
@@ -4116,7 +4252,7 @@ function PreviousHealthcareContactsSection({
                 <ValidatedField
                   fieldId={categoryOtherId}
                   error={errors[categoryOtherId]}
-                  className={`mt-3 ${errorSpacing}`}
+                  sx={mergeAfpSx({ marginTop: "12px" }, errorSpacing)}
                 >
                   <CompactTextField
                     value={history.firstContactCategoryOther}
@@ -4141,13 +4277,9 @@ function PreviousHealthcareContactsSection({
             <ValidatedField
               fieldId={diagnosisId}
               error={errors[diagnosisId]}
-              className={errorSpacing}
+              sx={errorSpacing}
             >
-              <FieldLabel
-                fieldId={diagnosisId}
-                className={sideLabelClass}
-                required
-              >
+              <FieldLabel fieldId={diagnosisId} sx={sideLabelClass} required>
                 Suspected diagnosis
               </FieldLabel>
 
@@ -4156,7 +4288,7 @@ function PreviousHealthcareContactsSection({
                 options={diagnosisOptions}
                 onChange={handleDiagnosisChange}
                 placeholder="Select from the list of Disease"
-                placeholderClassName="text-[#475569]"
+                placeholderSx={{ color: "#475569" }}
                 ariaLabel="Suspected diagnosis"
                 disabled={readOnly}
                 wrapMenuItems
@@ -4170,11 +4302,11 @@ function PreviousHealthcareContactsSection({
               <ValidatedField
                 fieldId={diagnosisOtherId}
                 error={errors[diagnosisOtherId]}
-                className={`mt-3 ${errorSpacing}`}
+                sx={mergeAfpSx({ marginTop: "12px" }, errorSpacing)}
               >
                 <FieldLabel
                   fieldId={diagnosisOtherId}
-                  className={sideLabelClass}
+                  sx={sideLabelClass}
                   required
                 >
                   Specify other disease
@@ -4200,15 +4332,15 @@ function PreviousHealthcareContactsSection({
                 />
               </ValidatedField>
             )}
-          </div>
+          </Box>
 
           {/* RIGHT COLUMN: ADDITIONAL COMMENTS */}
           <ValidatedField
             fieldId={commentsId}
             error={errors[commentsId]}
-            className={errorSpacing}
+            sx={errorSpacing}
           >
-            <FieldLabel fieldId={commentsId} className={sideLabelClass}>
+            <FieldLabel fieldId={commentsId} sx={sideLabelClass}>
               Additional comments
             </FieldLabel>
 
@@ -4230,34 +4362,28 @@ function PreviousHealthcareContactsSection({
               errorId={`${commentsId}-error`}
             />
           </ValidatedField>
-        </div>
-      </div>
-    </section>
+        </Box>
+      </Box>
+    </Box>
   );
 }
-
 // ===== Merged source: ReflexesSection(3).tsx =====
 type ReflexScoreField = keyof AFPReflexScores;
-
 type PlantarField = "rightPlantarReflex" | "leftPlantarReflex";
-
 // Switch between MUI and SVG renderers.
 // Existing behavior preserved.
 const DIAGRAM_RENDERER: "mui" | "svg" = "mui";
-
 type ReflexFieldProps = {
   label: string;
   ariaLabel?: string;
   disabled?: boolean;
   connectedMobile?: boolean;
-
   placement?: {
     side: "left" | "right";
     top: number;
     anchorX: number;
     connectorGap: number;
   };
-
   // NEW: Validation
   fieldId: string;
   errorMessage?: string;
@@ -4273,11 +4399,9 @@ type ReflexFieldProps = {
       onChange: (value: PlantarReflexValue) => void;
     }
 );
-
 // =========================================================
 // REFLEX CONFIGURATION — UNCHANGED
 // =========================================================
-
 const reflexQuestions = [
   {
     label: "Biceps",
@@ -4315,7 +4439,6 @@ const reflexQuestions = [
   rightField: ReflexScoreField;
   leftField: ReflexScoreField;
 }>;
-
 const sides_Reflexes = [
   {
     heading: "RT",
@@ -4330,28 +4453,37 @@ const sides_Reflexes = [
     position: "right",
   },
 ] as const;
-
-const attachedLabelClass =
-  "mb-0 block whitespace-nowrap px-1 py-0 text-center text-(length:--afp-font-size-reflex-diagram-label) font-(--afp-font-weight-reflex-diagram-label) leading-[11px] text-[#173b69]";
-
-const mobileLabelClass =
-  "text-(length:--afp-font-size-reflex-mobile-field-label) font-(--afp-font-weight-reflex-mobile-field-label) text-[#173b69]";
-
+const attachedLabelClass = {
+  marginBottom: "0px",
+  display: "block",
+  whiteSpace: "nowrap",
+  paddingLeft: "4px",
+  paddingRight: "4px",
+  paddingTop: "0px",
+  paddingBottom: "0px",
+  textAlign: "center",
+  fontSize: AFP_FONT_SIZE.reflexDiagramLabel,
+  fontWeight: AFP_FONT_WEIGHT.reflexDiagramLabel,
+  lineHeight: "11px",
+  color: "#173b69",
+};
+const mobileLabelClass = {
+  fontSize: AFP_FONT_SIZE.reflexMobileFieldLabel,
+  fontWeight: AFP_FONT_WEIGHT.reflexMobileFieldLabel,
+  color: "#173b69",
+};
 function getDropdownTop(dropdownY: number): number {
   const diagramScale =
     REFLEX_DIAGRAM_LAYOUT.width / REFLEX_DIAGRAM_LAYOUT.viewBoxWidth;
-
   return (
     REFLEX_DIAGRAM_LAYOUT.diagramTop +
     dropdownY * diagramScale -
     REFLEX_DIAGRAM_LAYOUT.controlCenterOffset
   );
 }
-
 // =========================================================
 // REFLEX FIELD — WITH VALIDATION
 // =========================================================
-
 function ReflexField(props: ReflexFieldProps) {
   const {
     label,
@@ -4362,25 +4494,39 @@ function ReflexField(props: ReflexFieldProps) {
     errorMessage = "",
     connectedMobile = false,
   } = props;
-
-  const wrapperClass = placement
-    ? "absolute z-10"
+  const wrapperClass: SxProps<Theme> = placement
+    ? { position: "absolute", zIndex: 10 }
     : connectedMobile
-      ? "min-w-0"
-      : "grid gap-2 sm:grid-cols-[150px_minmax(0,1fr)] sm:items-center";
-
+      ? { minWidth: "0px" }
+      : {
+          display: "grid",
+          gap: "8px",
+          "@media (min-width: 640px)": {
+            gridTemplateColumns: "150px minmax(0,1fr)",
+            alignItems: "center",
+          },
+        };
   // Keep labels above the controls, outside their measured height.
   // This makes each compact select center exactly on its SVG connector.
   const labelClass = placement
-    ? `${attachedLabelClass} absolute bottom-full left-0 right-0`
+    ? mergeAfpSx(attachedLabelClass, {
+        position: "absolute",
+        bottom: "100%",
+        left: "0px",
+        right: "0px",
+      })
     : connectedMobile
-      ? `${mobileLabelClass} mb-1 block text-center leading-4 [overflow-wrap:anywhere]`
+      ? mergeAfpSx(mobileLabelClass, {
+          marginBottom: "4px",
+          display: "block",
+          textAlign: "center",
+          lineHeight: "16px",
+          overflowWrap: "anywhere",
+        })
       : mobileLabelClass;
-
   // Desktop and mobile instances share the validation field ID,
   // but have distinct helper-text IDs for accessibility.
   const errorId = `${fieldId}-${placement ? "desktop" : "mobile"}-error`;
-
   // Anchor each desktop dropdown beside its OWN reflex site, rather than
   // keeping every control in a fixed outer column. The SVG connector uses
   // this same gap, so it ends at the dropdown's inner edge.
@@ -4390,11 +4536,11 @@ function ReflexField(props: ReflexFieldProps) {
       placement.connectorGap +
       REFLEX_DIAGRAM_LAYOUT.controlWidth
     : 0;
-
   return (
-    <div
+    <Box
+      component="div"
       data-afp-field={fieldId}
-      className={wrapperClass}
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, wrapperClass)}
       style={
         placement
           ? {
@@ -4408,11 +4554,7 @@ function ReflexField(props: ReflexFieldProps) {
       }
     >
       {/* Reflex Muscle label showing */}
-      <FieldLabel fieldId={fieldId} className={labelClass}>
-        {/* <FieldLabel
-        fieldId={fieldId}
-        className={connectedMobile ? labelClass : `${labelClass} hidden`}
-      > */}
+      <FieldLabel fieldId={fieldId} sx={labelClass}>
         {label}
       </FieldLabel>
 
@@ -4439,22 +4581,17 @@ function ReflexField(props: ReflexFieldProps) {
           connectedMobile={connectedMobile}
         />
       )}
-    </div>
+    </Box>
   );
 }
-
 // =========================================================
 // REFLEXES SECTION
 // =========================================================
-
 function ReflexesSection() {
   const { data, updateData, readOnly } = useAFPForm();
-
   // NEW: Shared submission validation.
   const { errors } = useAFPValidation();
-
   const reflexes = data.clinicalExamination.reflexes;
-
   const updateScore = (field: ReflexScoreField, value: ReflexScoreCode) => {
     updateData((previous) => ({
       ...previous,
@@ -4470,7 +4607,6 @@ function ReflexesSection() {
       },
     }));
   };
-
   const updatePlantarReflex = (
     side: PlantarField,
     value: PlantarReflexValue,
@@ -4486,32 +4622,94 @@ function ReflexesSection() {
       },
     }));
   };
-
   return (
-    <div className="min-w-0 rounded-xl border border-[#d9e5f1] bg-[#f8fbff] p-2 sm:p-2">
-      <h3 className="m-0 mb-4 text-(length:--afp-font-size-panel-heading) font-(--afp-font-weight-panel-heading) text-[#173b69]">
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+        minWidth: "0px",
+        borderRadius: "12px",
+        border: "1px solid",
+        borderColor: "#d9e5f1",
+        backgroundColor: "#f8fbff",
+        padding: "8px",
+        "@media (min-width: 640px)": { padding: "8px" },
+      })}
+    >
+      <Box
+        component="h3"
+        sx={mergeAfpSx(AFP_HEADING_RESET_SX, AFP_SUBSECTION_TITLE_SX)}
+      >
         Reflexes
-      </h3>
+      </Box>
 
       {/* DESKTOP / TABLET ANATOMICAL LAYOUT */}
-      <div
-        className="relative mx-auto hidden w-full md:block"
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          position: "relative",
+          marginLeft: "auto",
+          marginRight: "auto",
+          display: "none",
+          width: "100%",
+          "@media (min-width: 768px)": { display: "block" },
+        })}
         style={{
           maxWidth: REFLEX_DIAGRAM_LAYOUT.maxStageWidth,
           height: REFLEX_DIAGRAM_LAYOUT.stageHeight,
         }}
       >
-        <span className="absolute left-0 top-0 z-20 rounded-md bg-[#eaf3ff] px-2 py-1 text-(length:--afp-font-size-reflex-panel-side-badge) font-(--afp-font-weight-reflex-panel-side-badge) text-[#1752a0]">
+        <Box
+          component="span"
+          sx={{
+            position: "absolute",
+            left: "0px",
+            top: "0px",
+            zIndex: 20,
+            borderRadius: "6px",
+            backgroundColor: "#eaf3ff",
+            paddingLeft: "8px",
+            paddingRight: "8px",
+            paddingTop: "4px",
+            paddingBottom: "4px",
+            fontSize: AFP_FONT_SIZE.reflexPanelSideBadge,
+            fontWeight: AFP_FONT_WEIGHT.reflexPanelSideBadge,
+            color: "#1752a0",
+          }}
+        >
           RT
-        </span>
+        </Box>
 
-        <span className="absolute right-0 top-0 z-20 rounded-md bg-[#eaf3ff] px-2 py-1 text-(length:--afp-font-size-reflex-panel-side-badge) font-(--afp-font-weight-reflex-panel-side-badge) text-[#1752a0]">
+        <Box
+          component="span"
+          sx={{
+            position: "absolute",
+            right: "0px",
+            top: "0px",
+            zIndex: 20,
+            borderRadius: "6px",
+            backgroundColor: "#eaf3ff",
+            paddingLeft: "8px",
+            paddingRight: "8px",
+            paddingTop: "4px",
+            paddingBottom: "4px",
+            fontSize: AFP_FONT_SIZE.reflexPanelSideBadge,
+            fontWeight: AFP_FONT_WEIGHT.reflexPanelSideBadge,
+            color: "#1752a0",
+          }}
+        >
           LT
-        </span>
+        </Box>
 
         {/* CENTERED INFANT BODY */}
-        <div
-          className="pointer-events-none absolute left-1/2 z-0 -translate-x-1/2"
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            pointerEvents: "none",
+            position: "absolute",
+            left: "50%",
+            zIndex: 0,
+            transform: "translateX(-50%)",
+          })}
           style={{
             top: REFLEX_DIAGRAM_LAYOUT.diagramTop,
             width: REFLEX_DIAGRAM_LAYOUT.width,
@@ -4519,19 +4717,17 @@ function ReflexesSection() {
           }}
         >
           <ReflexBodyDiagram
-            className="h-full w-full"
+            sx={{ height: "100%", width: "100%" }}
             renderer={DIAGRAM_RENDERER}
           />
-        </div>
+        </Box>
 
         {/* REFLEX SCORES */}
         {reflexQuestions.map((question) => (
           <Fragment key={question.anchor}>
             {sides_Reflexes.map((side) => {
               const field = question[side.scoreKey];
-
               const fieldId = `clinicalExamination.reflexes.scores.${field}`;
-
               return (
                 <ReflexField
                   key={side.heading}
@@ -4560,7 +4756,6 @@ function ReflexesSection() {
         {/* PLANTAR REFLEX */}
         {sides_Reflexes.map((side) => {
           const fieldId = `clinicalExamination.reflexes.${side.plantarKey}`;
-
           return (
             <ReflexField
               key={side.heading}
@@ -4581,10 +4776,15 @@ function ReflexesSection() {
             />
           );
         })}
-      </div>
+      </Box>
 
       {/* MOBILE: CONNECTED ANATOMICAL LAYOUT */}
-      <div className="md:hidden">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          "@media (min-width: 768px)": { display: "none" },
+        })}
+      >
         <MobileReflexLayout
           reflexes={reflexes}
           errors={errors}
@@ -4592,16 +4792,20 @@ function ReflexesSection() {
           updateScore={updateScore}
           updatePlantarReflex={updatePlantarReflex}
         />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
-
 // Mobile-only layout. Actual control positions are measured so connectors
 // remain attached when labels wrap, validation errors appear, or width changes.
 type MobileReflexAnchor = keyof typeof REFLEX_ANCHORS;
 type MobileReflexSide = "left" | "right";
-type MobileReflexControl = { x: number; y: number; top: number; width: number };
+type MobileReflexControl = {
+  x: number;
+  y: number;
+  top: number;
+  width: number;
+};
 type MobileReflexMeasurement = {
   width: number;
   height: number;
@@ -4610,7 +4814,6 @@ type MobileReflexMeasurement = {
     Record<MobileReflexSide, MobileReflexControl>
   >;
 };
-
 interface MobileReflexLayoutProps {
   reflexes: AFPReflexExamination;
   errors: AFPValidationErrors;
@@ -4618,7 +4821,6 @@ interface MobileReflexLayoutProps {
   updateScore: (field: ReflexScoreField, value: ReflexScoreCode) => void;
   updatePlantarReflex: (field: PlantarField, value: PlantarReflexValue) => void;
 }
-
 function MobileReflexLayout({
   reflexes,
   errors,
@@ -4629,15 +4831,12 @@ function MobileReflexLayout({
   const stageRef = useRef<HTMLDivElement>(null);
   const [measurement, setMeasurement] =
     useState<MobileReflexMeasurement | null>(null);
-
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-
     const measure = () => {
       const bounds = stage.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return; // Hidden at md and above.
-
       const controls = {} as MobileReflexMeasurement["controls"];
       for (const anchor of Object.keys(
         REFLEX_ANCHORS,
@@ -4662,7 +4861,6 @@ function MobileReflexLayout({
       }
       setMeasurement({ width: bounds.width, height: bounds.height, controls });
     };
-
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
@@ -4673,17 +4871,29 @@ function MobileReflexLayout({
       .forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, []);
-
   return (
-    <div className="w-full overflow-x-auto">
-      <div
+    <Box
+      component="div"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, { width: "100%", overflowX: "auto" })}
+    >
+      <Box
+        component="div"
         ref={stageRef}
-        className="relative mx-auto w-full"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          position: "relative",
+          marginLeft: "auto",
+          marginRight: "auto",
+          width: "100%",
+        })}
         style={{ minWidth: 232, maxWidth: REFLEX_DIAGRAM_LAYOUT.maxStageWidth }}
       >
         {measurement && <MobileReflexBodyDiagram measurement={measurement} />}
-        <div
-          className="relative grid"
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            position: "relative",
+            display: "grid",
+          })}
           style={{
             gridTemplateColumns:
               "clamp(76px, 32%, 112px) minmax(0, 1fr) clamp(76px, 32%, 112px)",
@@ -4691,16 +4901,31 @@ function MobileReflexLayout({
           }}
         >
           {sides_Reflexes.map((side) => (
-            <span
+            <Box
+              component="span"
               key={side.heading}
-              className="relative z-10 mb-3 rounded-md bg-[#eaf3ff] px-2 py-1 text-center text-(length:--afp-font-size-reflex-panel-side-badge) font-(--afp-font-weight-reflex-panel-side-badge) text-[#1752a0]"
+              sx={{
+                position: "relative",
+                zIndex: 10,
+                marginBottom: "12px",
+                borderRadius: "6px",
+                backgroundColor: "#eaf3ff",
+                paddingLeft: "8px",
+                paddingRight: "8px",
+                paddingTop: "4px",
+                paddingBottom: "4px",
+                textAlign: "center",
+                fontSize: AFP_FONT_SIZE.reflexPanelSideBadge,
+                fontWeight: AFP_FONT_WEIGHT.reflexPanelSideBadge,
+                color: "#1752a0",
+              }}
               style={{
                 gridColumn: side.position === "left" ? 1 : 3,
                 gridRow: 1,
               }}
             >
               {side.heading}
-            </span>
+            </Box>
           ))}
           {reflexQuestions.map((question, index) => (
             <Fragment key={question.anchor}>
@@ -4708,11 +4933,16 @@ function MobileReflexLayout({
                 const field = question[side.scoreKey];
                 const fieldId = `clinicalExamination.reflexes.scores.${field}`;
                 return (
-                  <div
+                  <Box
+                    component="div"
                     key={side.heading}
                     data-mobile-reflex-anchor={question.anchor}
                     data-mobile-reflex-side={side.position}
-                    className="relative z-10 min-w-0"
+                    sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                      position: "relative",
+                      zIndex: 10,
+                      minWidth: "0px",
+                    })}
                     style={{
                       gridColumn: side.position === "left" ? 1 : 3,
                       gridRow: index + 2,
@@ -4731,7 +4961,7 @@ function MobileReflexLayout({
                       errorMessage={errors[fieldId]}
                       connectedMobile
                     />
-                  </div>
+                  </Box>
                 );
               })}
             </Fragment>
@@ -4739,11 +4969,16 @@ function MobileReflexLayout({
           {sides_Reflexes.map((side) => {
             const fieldId = `clinicalExamination.reflexes.${side.plantarKey}`;
             return (
-              <div
+              <Box
+                component="div"
                 key={side.heading}
                 data-mobile-reflex-anchor="plantar"
                 data-mobile-reflex-side={side.position}
-                className="relative z-10 min-w-0"
+                sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                  position: "relative",
+                  zIndex: 10,
+                  minWidth: "0px",
+                })}
                 style={{
                   gridColumn: side.position === "left" ? 1 : 3,
                   gridRow: reflexQuestions.length + 2,
@@ -4764,15 +4999,14 @@ function MobileReflexLayout({
                   errorMessage={errors[fieldId]}
                   connectedMobile
                 />
-              </div>
+              </Box>
             );
           })}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }
-
 function MobileReflexBodyDiagram({
   measurement,
 }: {
@@ -4782,7 +5016,6 @@ function MobileReflexBodyDiagram({
   const center = width / 2;
   const rowCenter = (site: MobileReflexAnchor) =>
     (controls[site].left.y + controls[site].right.y) / 2;
-
   const maxAnchorOffset = Math.max(
     ...Object.values(REFLEX_ANCHORS).map((site) =>
       Math.abs(site.rightX - BODY_CENTER),
@@ -4825,15 +5058,21 @@ function MobileReflexBodyDiagram({
       ((y - KNEE_Y) * (ankle - knee)) / (REFLEX_BODY_GEOMETRY.ankleY - KNEE_Y)
     );
   };
-
   return (
     <Box
       component="svg"
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
       focusable="false"
-      className="pointer-events-none absolute inset-0 z-0 h-full w-full"
-      sx={{ display: "block" }}
+      sx={{
+        pointerEvents: "none",
+        position: "absolute",
+        inset: 0,
+        zIndex: 0,
+        height: "100%",
+        width: "100%",
+        display: "block",
+      }}
     >
       <circle
         cx={center}
@@ -4890,7 +5129,6 @@ function MobileReflexBodyDiagram({
     </Box>
   );
 }
-
 // ===== Merged source: SignsSymptomsSection(4).tsx =====
 type YesNoUnknownSignsField =
   | "feverWhenParalysisBegan"
@@ -4899,16 +5137,13 @@ type YesNoUnknownSignsField =
   | "paralysisMovedUpward"
   | "sensationPresentAtParalysisSite"
   | "childAtHealthFacility";
-
 type HealthFacilityTextField =
   | "otherFacilityName"
   | "notificationDate"
   | "medicalRecordNumber";
-
 interface SignsSymptomsSectionProps {
   facilityOptions?: AFPFacilityOption[];
 }
-
 interface QuestionRowProps {
   number: number;
   label: string;
@@ -4918,7 +5153,6 @@ interface QuestionRowProps {
   fieldId: string;
   error?: string;
 }
-
 // Existing question configuration
 const questions: {
   number: number;
@@ -4956,7 +5190,6 @@ const questions: {
     field: "childAtHealthFacility",
   },
 ];
-
 const paralysisSiteOptions: {
   value: AFPParalysisSite;
   label: string;
@@ -4968,10 +5201,13 @@ const paralysisSiteOptions: {
   { value: "neck", label: "Neck" },
   { value: "face", label: "Face" },
 ];
-
-const fieldLabelClass =
-  "mb-1.5 block text-(length:--afp-font-size-signs-facility-field-label) font-(--afp-font-weight-signs-facility-field-label) text-[#52677e]";
-
+const fieldLabelClass = {
+  marginBottom: "6px",
+  display: "block",
+  fontSize: AFP_FONT_SIZE.signsFacilityFieldLabel,
+  fontWeight: AFP_FONT_WEIGHT.signsFacilityFieldLabel,
+  color: "#52677e",
+};
 const facilityTextFieldSx = {
   "& .MuiOutlinedInput-root": {
     height: 38,
@@ -4984,25 +5220,21 @@ const facilityTextFieldSx = {
     fontWeight: AFP_FONT_WEIGHT.textInput,
   },
 };
-
 const otherParalysisTextFieldSx = {
   "& .MuiOutlinedInput-root": {
     minHeight: 38,
     borderRadius: "8px",
     backgroundColor: "#ffffff",
   },
-
   "& input": {
     py: "8px",
     fontSize: AFP_FONT_SIZE.textInput,
     fontWeight: AFP_FONT_WEIGHT.textInput,
   },
 };
-
 // =========================================================
 // REUSABLE QUESTION ROW WITH MUI VALIDATION
 // =========================================================
-
 function QuestionRow({
   number,
   label,
@@ -5016,13 +5248,32 @@ function QuestionRow({
     <ValidatedField
       fieldId={fieldId}
       error={error}
-      className="border-b border-[#dde7f0]"
+      sx={{ borderBottom: "1px solid", borderColor: "#dde7f0" }}
     >
-      <div className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          display: "grid",
+          gap: "12px",
+          paddingTop: "16px",
+          paddingBottom: "16px",
+          "@media (min-width: 640px)": {
+            gridTemplateColumns: "minmax(0,1fr) auto",
+            alignItems: "flex-start",
+          },
+        })}
+      >
         <FieldLabel
           fieldId={fieldId}
           component="p"
-          className="m-0 pt-1 text-(length:--afp-font-size-signs-question) font-(--afp-font-weight-signs-question) leading-5 text-[#173b69]"
+          sx={{
+            margin: "0px",
+            paddingTop: "4px",
+            fontSize: AFP_FONT_SIZE.signsQuestion,
+            fontWeight: AFP_FONT_WEIGHT.signsQuestion,
+            lineHeight: "20px",
+            color: "#173b69",
+          }}
         >
           {number}. {label}
         </FieldLabel>
@@ -5035,34 +5286,27 @@ function QuestionRow({
           error={Boolean(error)}
           errorId={`${fieldId}-error`}
         />
-      </div>
+      </Box>
     </ValidatedField>
   );
 }
-
 // =========================================================
 // SIGNS / SYMPTOMS SECTION
 // =========================================================
-
 function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
   const { data, updateData, readOnly } = useAFPForm();
-
   // NEW: shared submission validation errors
   const { errors } = useAFPValidation();
-
   const signs = data.signsSymptoms;
   const healthFacility = signs.healthFacility;
-
   const facilities =
     facilityOptions && facilityOptions.length > 0
       ? facilityOptions
       : AFP_DEMO_FACILITY_OPTIONS;
-
   const facilitySelectOptions = [
     ...facilities.filter((option) => option.value !== AFP_OTHER_FACILITY_VALUE),
     AFP_OTHER_FACILITY_OPTION,
   ];
-
   const updateSigns = (
     updater: (previous: AFPSignsSymptoms) => AFPSignsSymptoms,
   ) => {
@@ -5071,7 +5315,6 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
       signsSymptoms: updater(previous.signsSymptoms),
     }));
   };
-
   const updateYesNoUnknownField = (
     field: YesNoUnknownSignsField,
     value: YesNoUnknown,
@@ -5081,7 +5324,6 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
         ...previous,
         [field]: value,
       };
-
       // Clear Question 7 details when answer is not Yes.
       if (field === "childAtHealthFacility" && value !== "yes") {
         return {
@@ -5094,11 +5336,9 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
           },
         };
       }
-
       return next;
     });
   };
-
   const toggleParalysisSite = (site: AFPParalysisSite, checked: boolean) => {
     updateSigns((previous) => {
       const nextSites = checked
@@ -5108,7 +5348,6 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
         : previous.siteOfParalysis.filter(
             (currentSite) => currentSite !== site,
           );
-
       return {
         ...previous,
         siteOfParalysis: nextSites,
@@ -5118,14 +5357,12 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
       };
     });
   };
-
   const updateOtherParalysisSite = (value: string) => {
     updateSigns((previous) => ({
       ...previous,
       otherParalysisSite: value,
     }));
   };
-
   const updateHealthFacilityField = (
     field: HealthFacilityTextField,
     value: string,
@@ -5138,7 +5375,6 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
       },
     }));
   };
-
   const updateFacilityOption = (value: string) => {
     updateSigns((previous) => ({
       ...previous,
@@ -5152,32 +5388,54 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
       },
     }));
   };
-
   const hasOtherParalysisSite = signs.siteOfParalysis.includes("other");
-
   const showHealthFacilityDetails = signs.childAtHealthFacility === "yes";
-
   const showOtherFacilityName =
     healthFacility.selectedFacilityOption === AFP_OTHER_FACILITY_VALUE;
-
   // NEW: Date validation error
   const notificationDateError =
     errors["signsSymptoms.healthFacility.notificationDate"] ?? "";
-
   return (
-    <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <Box
+      component="section"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
+    >
       {/* SECTION HEADER */}
-      <div className="border-b border-[#e0e8f0] px-5 py-3 sm:px-7">
-        <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) text-[#173b69]">
-          Signs / Symptoms
-        </h2>
-      </div>
+      <AFPPlainSectionHeader
+        title="Signs / Symptoms"
+        sx={AFP_CLINICAL_HEADER_SX}
+      />
 
       {/* QUESTIONS 1, 2, 4, 5, 6, 7 AND QUESTION 3 */}
-      <div className="grid grid-cols-1 px-5 sm:px-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.85fr)] lg:grid-rows-[auto_1fr] lg:gap-x-7">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+          display: "grid",
+          gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+          paddingLeft: "20px",
+          paddingRight: "20px",
+          "@media (min-width: 640px)": {
+            paddingLeft: "28px",
+            paddingRight: "28px",
+          },
+          "@media (min-width: 1024px)": {
+            gridTemplateColumns: "minmax(0,1.25fr) minmax(280px,0.85fr)",
+            gridTemplateRows: "auto 1fr",
+            columnGap: "28px",
+          },
+        })}
+      >
         {/* LEFT SIDE: QUESTIONS 1, 2, 4, 5, 6, 7 */}
         {/* QUESTIONS 1 AND 2 */}
-        <div className="lg:col-start-1 lg:row-start-1">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            "@media (min-width: 1024px)": {
+              gridColumnStart: 1,
+              gridRowStart: 1,
+            },
+          })}
+        >
           {questions
             .filter(({ number }) => number <= 2)
             .map(({ number, label, field }) => (
@@ -5192,13 +5450,27 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                 error={errors[`signsSymptoms.${field}`]}
               />
             ))}
-        </div>
+        </Box>
 
         {/* =====================================================
             QUESTION 3: SITE OF PARALYSIS
            ===================================================== */}
 
-        <div className="py-4 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:border-l lg:border-[#dde7f0] lg:pl-6">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            paddingTop: "16px",
+            paddingBottom: "16px",
+            "@media (min-width: 1024px)": {
+              gridColumnStart: 2,
+              gridRowStart: 1,
+              gridRow: "span 2 / span 2",
+              borderLeft: "1px solid",
+              borderColor: "#dde7f0",
+              paddingLeft: "24px",
+            },
+          })}
+        >
           <ValidatedField
             fieldId="signsSymptoms.siteOfParalysis"
             error={errors["signsSymptoms.siteOfParalysis"]}
@@ -5209,17 +5481,36 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
               error={Boolean(errors["signsSymptoms.siteOfParalysis"])}
               sx={{ minWidth: 0 }}
             >
-              <FieldLabel
-                component="p"
-                fieldId="signsSymptoms.siteOfParalysis"
-                className="m-0 mb-4 text-(length:--afp-font-size-signs-question) font-(--afp-font-weight-signs-question) text-[#173b69]"
-              >
-                3. SITE OF PARALYSIS
-              </FieldLabel>
-
-              <Box
-                className="grid grid-cols-2 gap-x-5 gap-y-3"
+              <FormLabel
+                component="legend"
                 sx={{
+                  display: "block",
+                  m: 0,
+                  mb: 2,
+                  color: "#173b69",
+                  "&.Mui-focused": { color: "#173b69" },
+                }}
+              >
+                <FieldLabel
+                  component="span"
+                  fieldId="signsSymptoms.siteOfParalysis"
+                  sx={{
+                    fontSize: AFP_FONT_SIZE.signsQuestion,
+                    fontWeight: AFP_FONT_WEIGHT.signsQuestion,
+                    color: "#173b69",
+                  }}
+                >
+                  3. SITE OF PARALYSIS
+                </FieldLabel>
+              </FormLabel>
+
+              <FormGroup
+                aria-label="Site of paralysis"
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  columnGap: "20px",
+                  rowGap: "12px",
                   outline: errors["signsSymptoms.siteOfParalysis"]
                     ? "1px solid"
                     : "none",
@@ -5239,26 +5530,37 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                     disabled={readOnly}
                   />
                 ))}
-              </Box>
+              </FormGroup>
             </FormControl>
           </ValidatedField>
 
           {/* OTHER PARALYSIS SITE */}
-          <div className="mt-3 flex items-center gap-3">
-            <div className="shrink-0">
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+              marginTop: "12px",
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+            })}
+          >
+            <Box
+              component="div"
+              sx={mergeAfpSx(AFP_BOX_SIZING_SX, { flexShrink: 0 })}
+            >
               <CheckboxField
                 label="Other"
                 checked={hasOtherParalysisSite}
                 onChange={(checked) => toggleParalysisSite("other", checked)}
                 disabled={readOnly}
               />
-            </div>
+            </Box>
 
             {hasOtherParalysisSite && (
               <ValidatedField
                 fieldId="signsSymptoms.otherParalysisSite"
                 error={errors["signsSymptoms.otherParalysisSite"]}
-                className="min-w-0 max-w-65 flex-1"
+                sx={{ minWidth: "0px", maxWidth: "260px", flex: "1 1 0%" }}
               >
                 <TextField
                   value={signs.otherParalysisSite}
@@ -5280,10 +5582,18 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                 />
               </ValidatedField>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
         {/* QUESTIONS 4, 5, 6 AND 7 */}
-        <div className="lg:col-start-1 lg:row-start-2">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            "@media (min-width: 1024px)": {
+              gridColumnStart: 1,
+              gridRowStart: 2,
+            },
+          })}
+        >
           {questions
             .filter(({ number }) => number >= 4)
             .map(({ number, label, field }) => (
@@ -5298,17 +5608,61 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                 error={errors[`signsSymptoms.${field}`]}
               />
             ))}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* =====================================================
-          QUESTION 7 DEPENDENT DETAILS
-         ===================================================== */}
+            QUESTION 7 DEPENDENT DETAILS
+           ===================================================== */}
 
       {showHealthFacilityDetails && (
-        <div className="size-max mx-5 mb-5 mt-3 rounded-lg border border-[#d6e2ef] bg-[#f1f6fc] px-4 py-3 sm:mx-7">
-          <div className="grid grid-cols-1 gap-y-3 sm:grid-cols-2 sm:gap-x-3 lg:grid-cols-[minmax(0,1fr)_230px_220px] lg:items-start lg:gap-x-5">
-            <div className="sm:col-span-2 lg:col-span-1">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            width: "max-content",
+            height: "max-content",
+            marginLeft: "20px",
+            marginRight: "20px",
+            marginBottom: "20px",
+            marginTop: "12px",
+            borderRadius: "8px",
+            border: "1px solid",
+            borderColor: "#d6e2ef",
+            backgroundColor: "#f1f6fc",
+            paddingLeft: "16px",
+            paddingRight: "16px",
+            paddingTop: "12px",
+            paddingBottom: "12px",
+            "@media (min-width: 640px)": {
+              marginLeft: "28px",
+              marginRight: "28px",
+            },
+          })}
+        >
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+              display: "grid",
+              gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+              rowGap: "12px",
+              "@media (min-width: 640px)": {
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                columnGap: "12px",
+              },
+              "@media (min-width: 1024px)": {
+                gridTemplateColumns: "minmax(0,1fr) 230px 220px",
+                alignItems: "flex-start",
+                columnGap: "20px",
+              },
+            })}
+          >
+            <Box
+              component="div"
+              sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                "@media (min-width: 640px)": { gridColumn: "span 2 / span 2" },
+                "@media (min-width: 1024px)": { gridColumn: "span 1 / span 1" },
+              })}
+            >
               {/* HEALTH FACILITY */}
               <ValidatedField
                 fieldId="signsSymptoms.healthFacility.selectedFacilityOption"
@@ -5318,24 +5672,58 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
               >
                 <FieldLabel
                   fieldId="signsSymptoms.healthFacility.selectedFacilityOption"
-                  className={`${fieldLabelClass} lg:leading-4`}
+                  sx={mergeAfpSx(fieldLabelClass, {
+                    "@media (min-width: 1024px)": { lineHeight: "16px" },
+                  })}
                 >
                   Select the health facility from the dropdown
                 </FieldLabel>
 
-                <SelectField
-                  value={healthFacility.selectedFacilityOption}
+                <Autocomplete
                   options={facilitySelectOptions}
-                  onChange={updateFacilityOption}
-                  placeholder="List of health facilities"
-                  ariaLabel="Health facility"
+                  value={
+                    facilitySelectOptions.find(
+                      (option) =>
+                        option.value === healthFacility.selectedFacilityOption,
+                    ) ?? null
+                  }
+                  getOptionLabel={(option) => option.label}
+                  isOptionEqualToValue={(option, value) =>
+                    option.value === value.value
+                  }
+                  onChange={(_event, selected) =>
+                    updateFacilityOption(selected?.value ?? "")
+                  }
                   disabled={readOnly}
-                  error={Boolean(
-                    errors[
-                      "signsSymptoms.healthFacility.selectedFacilityOption"
-                    ],
+                  size="small"
+                  fullWidth
+                  autoHighlight
+                  openOnFocus
+                  noOptionsText="No health facilities found"
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      placeholder="List of health facilities"
+                      error={Boolean(
+                        errors[
+                          "signsSymptoms.healthFacility.selectedFacilityOption"
+                        ],
+                      )}
+                      slotProps={{
+                        ...params.slotProps,
+                        htmlInput: {
+                          ...params.slotProps.htmlInput,
+                          "aria-label": "Health facility",
+                          "aria-describedby": errors[
+                            "signsSymptoms.healthFacility.selectedFacilityOption"
+                          ]
+                            ? "signsSymptoms.healthFacility.selectedFacilityOption-error"
+                            : undefined,
+                        },
+                      }}
+                      sx={facilityTextFieldSx}
+                    />
                   )}
-                  errorId="signsSymptoms.healthFacility.selectedFacilityOption-error"
                 />
               </ValidatedField>
 
@@ -5345,12 +5733,12 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                   error={
                     errors["signsSymptoms.healthFacility.otherFacilityName"]
                   }
-                  className="mt-3 min-w-0"
+                  sx={{ marginTop: "12px", minWidth: "0px" }}
                 >
                   <FieldLabel
                     fieldId="signsSymptoms.healthFacility.otherFacilityName"
                     htmlFor="afp-other-facility-name"
-                    className={fieldLabelClass}
+                    sx={fieldLabelClass}
                   >
                     Facility name
                   </FieldLabel>
@@ -5380,7 +5768,7 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                   />
                 </ValidatedField>
               )}
-            </div>
+            </Box>
 
             {/* ==========================================
           COLUMN 2: DATE OF NOTIFICATION
@@ -5389,20 +5777,32 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
             <ValidatedField
               fieldId="signsSymptoms.healthFacility.notificationDate"
               error={notificationDateError}
-              className="min-w-0"
+              sx={{ minWidth: "0px" }}
             >
               <FieldLabel
                 fieldId="signsSymptoms.healthFacility.notificationDate"
-                className={`${fieldLabelClass} lg:leading-4`}
+                sx={mergeAfpSx(fieldLabelClass, {
+                  "@media (min-width: 1024px)": { lineHeight: "16px" },
+                })}
               >
                 Date of notification
               </FieldLabel>
 
-              <div
-                className={`
-            lg:[&_.MuiTextField-root]:max-w-none!
-            ${notificationDateError ? "[&_.MuiFormHelperText-root]:hidden" : ""}
-          `}
+              <Box
+                component="div"
+                sx={mergeAfpSx(
+                  AFP_BOX_SIZING_SX,
+                  mergeAfpSx(
+                    {
+                      "@media (min-width: 1024px)": {
+                        "& .MuiTextField-root": { maxWidth: "none !important" },
+                      },
+                    },
+                    notificationDateError
+                      ? { "& .MuiFormHelperText-root": { display: "none" } }
+                      : {},
+                  ),
+                )}
               >
                 <DateField
                   value={healthFacility.notificationDate}
@@ -5414,7 +5814,7 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                   ariaLabel="Date of notification"
                   errorMessage={notificationDateError}
                 />
-              </div>
+              </Box>
             </ValidatedField>
 
             {/* ==========================================
@@ -5424,12 +5824,14 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
             <ValidatedField
               fieldId="signsSymptoms.healthFacility.medicalRecordNumber"
               error={errors["signsSymptoms.healthFacility.medicalRecordNumber"]}
-              className="min-w-0"
+              sx={{ minWidth: "0px" }}
             >
               <FieldLabel
                 fieldId="signsSymptoms.healthFacility.medicalRecordNumber"
                 htmlFor="afp-medical-record-number"
-                className={`${fieldLabelClass} lg:leading-4`}
+                sx={mergeAfpSx(fieldLabelClass, {
+                  "@media (min-width: 1024px)": { lineHeight: "16px" },
+                })}
               >
                 Hospital Record
               </FieldLabel>
@@ -5458,22 +5860,18 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
                 sx={facilityTextFieldSx}
               />
             </ValidatedField>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </section>
+    </Box>
   );
 }
-
 // ===== Merged source: TravelHistorySection(2).tsx =====
 function TravelHistorySection() {
   const { data, updateData, readOnly } = useAFPForm();
-
   // NEW: Shared Submit Form validation.
   const { errors } = useAFPValidation();
-
   const travelHistory = data.travelHistory;
-
   const updateTravelHistory = (
     updater: (previous: AFPTravelHistory) => AFPTravelHistory,
   ) => {
@@ -5482,7 +5880,6 @@ function TravelHistorySection() {
       travelHistory: updater(previous.travelHistory),
     }));
   };
-
   // Travel availability toggle
   const handleTravelAvailabilityChange = (checked: boolean) => {
     updateTravelHistory((previous) =>
@@ -5498,7 +5895,6 @@ function TravelHistorySection() {
           },
     );
   };
-
   // DSFP / SIMO notification toggle
   const handleDsfpSimoChange = (checked: boolean) => {
     updateTravelHistory((previous) => ({
@@ -5507,7 +5903,6 @@ function TravelHistorySection() {
       notificationDate: checked ? previous.notificationDate : "",
     }));
   };
-
   // Update notification date
   const updateNotificationDate = (value: string) => {
     updateTravelHistory((previous) => ({
@@ -5515,23 +5910,52 @@ function TravelHistorySection() {
       notificationDate: value,
     }));
   };
-
   const notificationDateFieldId = "travelHistory.notificationDate";
-
   const notificationDateError = errors[notificationDateFieldId] ?? "";
-
   return (
-    <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <Box
+      component="section"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
+    >
       {/* SECTION HEADER */}
-      <div className="flex flex-col gap-3 border-b border-[#dce7f2] px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-        <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) text-[#173b69]">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_TOGGLE_HEADER_SX)}
+      >
+        <Box
+          component="h2"
+          sx={mergeAfpSx(AFP_HEADING_RESET_SX, AFP_SECTION_TITLE_SX)}
+        >
           Travel History
-        </h2>
+        </Box>
 
-        <div className="flex w-fit max-w-full items-center gap-2 rounded-xl bg-[#deebfb] px-3 py-1.5">
-          <span className="text-(length:--afp-font-size-travel-header-toggle-label) font-(--afp-font-weight-travel-header-toggle-label) leading-4 text-[#173b69]">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            display: "flex",
+            width: "fit-content",
+            maxWidth: "100%",
+            alignItems: "center",
+            gap: "8px",
+            borderRadius: "12px",
+            backgroundColor: "#deebfb",
+            paddingLeft: "12px",
+            paddingRight: "12px",
+            paddingTop: "6px",
+            paddingBottom: "6px",
+          })}
+        >
+          <Box
+            component="span"
+            sx={{
+              fontSize: AFP_FONT_SIZE.travelHeaderToggleLabel,
+              fontWeight: AFP_FONT_WEIGHT.travelHeaderToggleLabel,
+              lineHeight: "16px",
+              color: "#173b69",
+            }}
+          >
             Travel outside area in last 30 days?
-          </span>
+          </Box>
 
           <ToggleSwitch
             checked={travelHistory.travelOutsideAreaLast30Days}
@@ -5548,23 +5972,71 @@ function TravelHistorySection() {
               color: "#173b69",
             }}
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* TRAVEL HISTORY CONTENT */}
       {!travelHistory.travelOutsideAreaLast30Days ? (
-        <div className="px-5 py-6 text-(length:--afp-font-size-travel-hidden-notice) leading-5 text-[#718096] sm:px-7">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            paddingLeft: "20px",
+            paddingRight: "20px",
+            paddingTop: "24px",
+            paddingBottom: "24px",
+            fontSize: AFP_FONT_SIZE.travelHiddenNotice,
+            lineHeight: "20px",
+            color: "#718096",
+            "@media (min-width: 640px)": {
+              paddingLeft: "28px",
+              paddingRight: "28px",
+            },
+          })}
+        >
           Travel history details are currently hidden.
-        </div>
+        </Box>
       ) : (
-        <div className="px-5 py-5 sm:px-7">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_BODY_PADDING_SX)}
+        >
           {/* AFP-SPECIFIC DSFP / SIMO FIELD */}
-          <div className="mt-5 max-w-140 rounded-lg border border-[#cbdced] bg-[#eff6ff] px-4 py-4 sm:px-5">
-            <div className="flex flex-col gap-3 border-b border-[#d6e3f0] pb-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="m-0 text-(length:--afp-font-size-travel-notification-question) font-(--afp-font-weight-travel-notification-question) leading-5 text-[#173b69]">
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+              marginTop: "20px",
+              maxWidth: "560px",
+              borderRadius: "8px",
+              border: "1px solid",
+              borderColor: "#cbdced",
+              backgroundColor: "#eff6ff",
+              paddingLeft: "16px",
+              paddingRight: "16px",
+              paddingTop: "16px",
+              paddingBottom: "16px",
+              "@media (min-width: 640px)": {
+                paddingLeft: "20px",
+                paddingRight: "20px",
+              },
+            })}
+          >
+            <Box
+              component="div"
+              sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_INLINE_INFO_ROW_SX)}
+            >
+              <Box
+                component="p"
+                sx={mergeAfpSx(AFP_PARAGRAPH_RESET_SX, {
+                  margin: "0px",
+                  fontSize: AFP_FONT_SIZE.travelNotificationQuestion,
+                  fontWeight: AFP_FONT_WEIGHT.travelNotificationQuestion,
+                  lineHeight: "20px",
+                  color: "#173b69",
+                })}
+              >
                 Notified to concerned DSFP / SIMO (for additional cases and
                 ORI)?
-              </p>
+              </Box>
 
               <ToggleSwitch
                 checked={travelHistory.notifiedToConcernedDsfpSimo}
@@ -5572,13 +6044,29 @@ function TravelHistorySection() {
                 disabled={readOnly}
                 ariaLabel="Notified to concerned DSFP or SIMO for additional cases and ORI"
               />
-            </div>
+            </Box>
 
             {travelHistory.notifiedToConcernedDsfpSimo && (
-              <div className="mt-4 grid gap-2 sm:grid-cols-[max-content_190px] sm:items-start">
+              <Box
+                component="div"
+                sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                  marginTop: "16px",
+                  display: "grid",
+                  gap: "8px",
+                  "@media (min-width: 640px)": {
+                    gridTemplateColumns: "max-content 190px",
+                    alignItems: "flex-start",
+                  },
+                })}
+              >
                 <FieldLabel
                   fieldId={notificationDateFieldId}
-                  className="pt-2 text-(length:--afp-font-size-travel-date-label) font-(--afp-font-weight-travel-date-label) text-[#173b69]"
+                  sx={{
+                    paddingTop: "8px",
+                    fontSize: AFP_FONT_SIZE.travelDateLabel,
+                    fontWeight: AFP_FONT_WEIGHT.travelDateLabel,
+                    color: "#173b69",
+                  }}
                 >
                   Date of notification
                 </FieldLabel>
@@ -5586,14 +6074,16 @@ function TravelHistorySection() {
                 <ValidatedField
                   fieldId={notificationDateFieldId}
                   error={notificationDateError}
-                  className="min-w-0 [&_.MuiFormHelperText-root]:mt-1!"
+                  sx={AFP_DATE_HELPER_SX}
                 >
-                  <div
-                    className={
+                  <Box
+                    component="div"
+                    sx={mergeAfpSx(
+                      AFP_BOX_SIZING_SX,
                       notificationDateError
-                        ? "[&_.MuiFormHelperText-root]:hidden"
-                        : ""
-                    }
+                        ? { "& .MuiFormHelperText-root": { display: "none" } }
+                        : {},
+                    )}
                   >
                     <DateField
                       value={travelHistory.notificationDate}
@@ -5603,31 +6093,27 @@ function TravelHistorySection() {
                       ariaLabel="DSFP SIMO date of notification"
                       errorMessage={notificationDateError}
                     />
-                  </div>
+                  </Box>
                 </ValidatedField>
-              </div>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </section>
+    </Box>
   );
 }
-
 // ===== Merged source: VaccinationHistorySection(3).tsx =====
 type DoseEntryField = "opvCampaignDoses" | "opvRoutineDoses" | "ipvDoses";
-
 type VaccinationDateField =
   | "lastOpvDoseBeforeParalysisDate"
   | "lastIpvDoseBeforeParalysisDate"
   | "opvAfterParalysisDate";
-
 interface QuestionConfig<T extends string> {
   number: number;
   label: string;
   field: T;
 }
-
 interface DoseQuestionProps {
   number: number;
   label: string;
@@ -5639,7 +6125,6 @@ interface DoseQuestionProps {
   sourceError?: string;
   doseError?: string;
 }
-
 interface DateQuestionProps {
   number: number;
   label: string;
@@ -5649,11 +6134,9 @@ interface DateQuestionProps {
   disabled?: boolean;
   error?: string;
 }
-
 // =========================================================
 // QUESTION CONFIGURATIONS — UNCHANGED
 // =========================================================
-
 const doseQuestions: QuestionConfig<DoseEntryField>[] = [
   {
     number: 1,
@@ -5672,7 +6155,6 @@ const doseQuestions: QuestionConfig<DoseEntryField>[] = [
     field: "ipvDoses",
   },
 ];
-
 const dateQuestions: QuestionConfig<VaccinationDateField>[] = [
   {
     number: 3,
@@ -5685,41 +6167,45 @@ const dateQuestions: QuestionConfig<VaccinationDateField>[] = [
     field: "lastIpvDoseBeforeParalysisDate",
   },
 ];
-
 // =========================================================
 // SHARED STYLING — UNCHANGED
 // =========================================================
-
-const questionLabelClass_VaccinationHistory =
-  "m-0 pt-2 text-(length:--afp-font-size-vaccination-question) font-(--afp-font-weight-vaccination-question) leading-5 text-[#173b69]";
-
-const questionRowClass_VaccinationHistory =
-  "grid gap-3 border-b border-[#e3ebf3] py-4 md:items-start";
-
+const questionLabelClass_VaccinationHistory = {
+  margin: "0px",
+  paddingTop: "8px",
+  fontSize: AFP_FONT_SIZE.vaccinationQuestion,
+  fontWeight: AFP_FONT_WEIGHT.vaccinationQuestion,
+  lineHeight: "20px",
+  color: "#173b69",
+};
+const questionRowClass_VaccinationHistory = {
+  display: "grid",
+  gap: "12px",
+  borderBottom: "1px solid",
+  borderColor: "#e3ebf3",
+  paddingTop: "16px",
+  paddingBottom: "16px",
+  "@media (min-width: 768px)": { alignItems: "flex-start" },
+};
 const recordSourceSelectSx = {
   minHeight: 38,
   borderRadius: "8px",
   backgroundColor: "#ffffff",
   fontSize: AFP_FONT_SIZE.vaccinationSourceDropdown,
   fontWeight: AFP_FONT_WEIGHT.vaccinationSourceDropdown,
-
   "& .MuiOutlinedInput-notchedOutline": {
     borderColor: "#b9c8d8",
   },
-
   "&:hover .MuiOutlinedInput-notchedOutline": {
     borderColor: "#8ca6c1",
   },
-
   "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
     borderColor: "#2563eb",
   },
-
   "& .MuiSelect-select": {
     py: "8px",
   },
 };
-
 function RecordSourceSelect({
   value,
   onChange,
@@ -5737,12 +6223,10 @@ function RecordSourceSelect({
 }) {
   const handleChange = (event: SelectChangeEvent<string>) => {
     const selected = event.target.value;
-
     if (selected === "card" || selected === "history") {
       onChange(selected);
     }
   };
-
   return (
     <FormControl size="small" fullWidth disabled={disabled} error={error}>
       <Select
@@ -5756,7 +6240,9 @@ function RecordSourceSelect({
         }}
         renderValue={(selected) =>
           !selected ? (
-            <span className="text-[#94a3b8]">By Card/ History</span>
+            <Box component="span" sx={{ color: "#94a3b8" }}>
+              By Card/ History
+            </Box>
           ) : (
             (VACCINATION_RECORD_SOURCE_OPTIONS.find(
               (option) => option.value === selected,
@@ -5765,7 +6251,6 @@ function RecordSourceSelect({
         }
         sx={{
           ...recordSourceSelectSx,
-
           "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline":
             {
               borderColor: "error.main",
@@ -5776,10 +6261,7 @@ function RecordSourceSelect({
           <MenuItem
             key={option.value}
             value={option.value}
-            sx={{
-              fontSize: AFP_FONT_SIZE.standardDropdownOption,
-              fontWeight: AFP_FONT_WEIGHT.standardDropdownOption,
-            }}
+            sx={AFP_DROPDOWN_OPTION_SX}
           >
             {option.label}
           </MenuItem>
@@ -5788,7 +6270,6 @@ function RecordSourceSelect({
     </FormControl>
   );
 }
-
 function DoseQuestion({
   number,
   label,
@@ -5802,15 +6283,22 @@ function DoseQuestion({
 }: DoseQuestionProps) {
   const sourceFieldId = `${fieldId}.recordSource`;
   const doseFieldId = `${fieldId}.numberOfDoses`;
-
   return (
-    <div
-      className={`${questionRowClass_VaccinationHistory} md:grid-cols-[minmax(0,1fr)_130px_90px]`}
+    <Box
+      component="div"
+      sx={mergeAfpSx(
+        AFP_BOX_SIZING_SX,
+        mergeAfpSx(questionRowClass_VaccinationHistory, {
+          "@media (min-width: 768px)": {
+            gridTemplateColumns: "minmax(0,1fr) 130px 90px",
+          },
+        }),
+      )}
     >
       <FieldLabel
         fieldId={sourceFieldId}
         component="p"
-        className={questionLabelClass_VaccinationHistory}
+        sx={questionLabelClass_VaccinationHistory}
       >
         {number}. {label}
       </FieldLabel>
@@ -5819,7 +6307,7 @@ function DoseQuestion({
       <ValidatedField
         fieldId={sourceFieldId}
         error={sourceError}
-        className="min-w-0 [&_.MuiFormHelperText-root]:mt-1!"
+        sx={AFP_DATE_WRAPPER_SX}
       >
         <RecordSourceSelect
           value={value.recordSource}
@@ -5835,7 +6323,7 @@ function DoseQuestion({
       <ValidatedField
         fieldId={doseFieldId}
         error={doseError}
-        className="min-w-0 [&_.MuiFormHelperText-root]:mt-1!"
+        sx={AFP_DATE_WRAPPER_SX}
       >
         <SelectField
           value={
@@ -5844,7 +6332,6 @@ function DoseQuestion({
           options={VACCINATION_DOSE_OPTIONS}
           onChange={(selected) => {
             const parsed = Number(selected);
-
             onDoseChange(Number.isInteger(parsed) ? parsed : null);
           }}
           placeholder="Dose"
@@ -5854,10 +6341,9 @@ function DoseQuestion({
           errorId={`${doseFieldId}-error`}
         />
       </ValidatedField>
-    </div>
+    </Box>
   );
 }
-
 function DateQuestion({
   number,
   label,
@@ -5871,25 +6357,42 @@ function DateQuestion({
     <ValidatedField
       fieldId={fieldId}
       error={error}
-      className="border-b border-[#e3ebf3]"
+      sx={{ borderBottom: "1px solid", borderColor: "#e3ebf3" }}
     >
-      <div
-        className={`
-          grid gap-3
-          md:grid-cols-[minmax(0,1fr)_180px]
-          md:items-start
-          ${error ? "pt-4 pb-1" : "py-4"}
-        `}
+      <Box
+        component="div"
+        sx={mergeAfpSx(
+          AFP_BOX_SIZING_SX,
+          mergeAfpSx(
+            {
+              display: "grid",
+              gap: "12px",
+              "@media (min-width: 768px)": {
+                gridTemplateColumns: "minmax(0,1fr) 180px",
+                alignItems: "flex-start",
+              },
+            },
+            error
+              ? { paddingTop: "16px", paddingBottom: "4px" }
+              : { paddingTop: "16px", paddingBottom: "16px" },
+          ),
+        )}
       >
         <FieldLabel
           fieldId={fieldId}
           component="p"
-          className={questionLabelClass_VaccinationHistory}
+          sx={questionLabelClass_VaccinationHistory}
         >
           {number}. {label}
         </FieldLabel>
 
-        <div className={error ? "[&_.MuiFormHelperText-root]:hidden" : ""}>
+        <Box
+          component="div"
+          sx={mergeAfpSx(
+            AFP_BOX_SIZING_SX,
+            error ? { "& .MuiFormHelperText-root": { display: "none" } } : {},
+          )}
+        >
           <DateField
             value={value}
             onChange={onChange}
@@ -5898,20 +6401,16 @@ function DateQuestion({
             ariaLabel={label}
             errorMessage={error}
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
     </ValidatedField>
   );
 }
-
 function VaccinationHistorySection() {
   const { data, updateData, readOnly } = useAFPForm();
-
   // NEW: shared submission validation.
   const { errors } = useAFPValidation();
-
   const vaccination = data.vaccinationHistory;
-
   const updateVaccination = (
     updater: (previous: AFPVaccinationHistory) => AFPVaccinationHistory,
   ) => {
@@ -5920,7 +6419,6 @@ function VaccinationHistorySection() {
       vaccinationHistory: updater(previous.vaccinationHistory),
     }));
   };
-
   const handleAvailabilityChange = (available: boolean) => {
     updateData((previous) => ({
       ...previous,
@@ -5950,7 +6448,6 @@ function VaccinationHistorySection() {
           },
     }));
   };
-
   const updateDoseEntry = (
     field: DoseEntryField,
     changes: Partial<AFPVaccinationDoseEntry>,
@@ -5963,14 +6460,12 @@ function VaccinationHistorySection() {
       },
     }));
   };
-
   const updateDate = (field: VaccinationDateField, value: string) => {
     updateVaccination((previous) => ({
       ...previous,
       [field]: value,
     }));
   };
-
   const updateOpvAfterParalysis = (value: YesNoUnknown) => {
     updateVaccination((previous) => ({
       ...previous,
@@ -5979,27 +6474,52 @@ function VaccinationHistorySection() {
         value === "yes" ? previous.opvAfterParalysisDate : "",
     }));
   };
-
   const q6FieldId = "vaccinationHistory.opvGivenAfterParalysis";
-
   const q6Error = errors[q6FieldId] ?? "";
-
   const opvAfterDateFieldId = "vaccinationHistory.opvAfterParalysisDate";
-
   const opvAfterDateError = errors[opvAfterDateFieldId] ?? "";
-
   return (
-    <section className="overflow-hidden rounded-xl border border-[#d4e2ef] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <Box
+      component="section"
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
+    >
       {/* SECTION HEADER */}
-      <div className="flex flex-col gap-3 border-b border-[#dce7f2] px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-        <h2 className="m-0 text-(length:--afp-font-size-section-heading) font-(--afp-font-weight-section-heading) text-[#173b69]">
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_TOGGLE_HEADER_SX)}
+      >
+        <Box
+          component="h2"
+          sx={mergeAfpSx(AFP_HEADING_RESET_SX, AFP_SECTION_TITLE_SX)}
+        >
           Vaccination History
-        </h2>
+        </Box>
 
-        <div className="flex w-fit items-center gap-2 rounded-xl bg-[#deebfb] px-3 py-1.5">
-          <span className="text-(length:--afp-font-size-vaccination-header-toggle-label) font-(--afp-font-weight-vaccination-header-toggle-label) text-[#173b69]">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            display: "flex",
+            width: "fit-content",
+            alignItems: "center",
+            gap: "8px",
+            borderRadius: "12px",
+            backgroundColor: "#deebfb",
+            paddingLeft: "12px",
+            paddingRight: "12px",
+            paddingTop: "6px",
+            paddingBottom: "6px",
+          })}
+        >
+          <Box
+            component="span"
+            sx={{
+              fontSize: AFP_FONT_SIZE.vaccinationHeaderToggleLabel,
+              fontWeight: AFP_FONT_WEIGHT.vaccinationHeaderToggleLabel,
+              color: "#173b69",
+            }}
+          >
             Vaccination history available?
-          </span>
+          </Box>
 
           <ToggleSwitch
             checked={vaccination.available}
@@ -6007,21 +6527,51 @@ function VaccinationHistorySection() {
             disabled={readOnly}
             ariaLabel="Vaccination history available"
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {!vaccination.available ? (
-        <div className="px-5 py-6 text-(length:--afp-font-size-vaccination-hidden-notice) leading-5 text-[#718096] sm:px-7">
+        <Box
+          component="div"
+          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+            paddingLeft: "20px",
+            paddingRight: "20px",
+            paddingTop: "24px",
+            paddingBottom: "24px",
+            fontSize: AFP_FONT_SIZE.vaccinationHiddenNotice,
+            lineHeight: "20px",
+            color: "#718096",
+            "@media (min-width: 640px)": {
+              paddingLeft: "28px",
+              paddingRight: "28px",
+            },
+          })}
+        >
           Vaccination history is currently marked as unavailable.
-        </div>
+        </Box>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-x-10 px-5 sm:px-7 xl:grid-cols-2">
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+              display: "grid",
+              gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+              columnGap: "40px",
+              paddingLeft: "20px",
+              paddingRight: "20px",
+              "@media (min-width: 640px)": {
+                paddingLeft: "28px",
+                paddingRight: "28px",
+              },
+              "@media (min-width: 1280px)": {
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              },
+            })}
+          >
             {/* LEFT COLUMN: QUESTIONS 1, 2, 4 */}
             <div>
               {doseQuestions.map(({ number, label, field }) => {
                 const fieldId = `vaccinationHistory.${field}`;
-
                 return (
                   <DoseQuestion
                     key={field}
@@ -6047,10 +6597,14 @@ function VaccinationHistorySection() {
               })}
             </div>
 
-            <div className="xl:pt-22">
+            <Box
+              component="div"
+              sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                "@media (min-width: 1280px)": { paddingTop: "88px" },
+              })}
+            >
               {dateQuestions.map(({ number, label, field }) => {
                 const fieldId = `vaccinationHistory.${field}`;
-
                 return (
                   <DateQuestion
                     key={field}
@@ -6064,26 +6618,80 @@ function VaccinationHistorySection() {
                   />
                 );
               })}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* =================================================
-              QUESTION 6
-             ================================================= */}
+                QUESTION 6
+               ================================================= */}
 
-          <div className="mx-5 mb-5 mt-4 rounded-lg border border-[#d6e2ef] bg-[#f1f6fc] px-4 py-4 sm:mx-7 sm:px-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+              marginLeft: "20px",
+              marginRight: "20px",
+              marginBottom: "20px",
+              marginTop: "16px",
+              borderRadius: "8px",
+              border: "1px solid",
+              borderColor: "#d6e2ef",
+              backgroundColor: "#f1f6fc",
+              paddingLeft: "16px",
+              paddingRight: "16px",
+              paddingTop: "16px",
+              paddingBottom: "16px",
+              "@media (min-width: 640px)": {
+                marginLeft: "28px",
+                marginRight: "28px",
+                paddingLeft: "20px",
+                paddingRight: "20px",
+              },
+            })}
+          >
+            <Box
+              component="div"
+              sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                display: "flex",
+                flexDirection: "column",
+                gap: "16px",
+                "@media (min-width: 1024px)": {
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  columnGap: "24px",
+                },
+              })}
+            >
               {/* QUESTION + YES/NO/UNKNOWN */}
               <ValidatedField
                 fieldId={q6FieldId}
                 error={q6Error}
-                className="min-w-0 [&_.MuiFormHelperText-root]:mt-1!"
+                sx={AFP_DATE_WRAPPER_SX}
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+                <Box
+                  component="div"
+                  sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                    "@media (min-width: 640px)": {
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: "12px",
+                    },
+                  })}
+                >
                   <FieldLabel
                     fieldId={q6FieldId}
                     component="p"
-                    className="m-0 text-(length:--afp-font-size-vaccination-post-paralysis-question) font-(--afp-font-weight-vaccination-post-paralysis-question) leading-5 text-[#173b69]"
+                    sx={{
+                      margin: "0px",
+                      fontSize: AFP_FONT_SIZE.vaccinationPostParalysisQuestion,
+                      fontWeight:
+                        AFP_FONT_WEIGHT.vaccinationPostParalysisQuestion,
+                      lineHeight: "20px",
+                      color: "#173b69",
+                    }}
                   >
                     6. Was OPV given after paralysis onset?
                   </FieldLabel>
@@ -6096,7 +6704,7 @@ function VaccinationHistorySection() {
                     error={Boolean(q6Error)}
                     errorId={`${q6FieldId}-error`}
                   />
-                </div>
+                </Box>
               </ValidatedField>
 
               {/* CONDITIONAL DATE */}
@@ -6104,26 +6712,56 @@ function VaccinationHistorySection() {
                 <ValidatedField
                   fieldId={opvAfterDateFieldId}
                   error={opvAfterDateError}
-                  className="min-w-0 [&_.MuiFormHelperText-root]:mt-1!"
+                  sx={AFP_DATE_HELPER_SX}
                 >
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                  <Box
+                    component="div"
+                    sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                      "@media (min-width: 640px)": {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: "12px",
+                      },
+                    })}
+                  >
                     <FieldLabel
                       fieldId={opvAfterDateFieldId}
-                      className="text-(length:--afp-font-size-vaccination-post-paralysis-date-label) font-(--afp-font-weight-vaccination-post-paralysis-date-label) text-[#52677e]"
+                      sx={{
+                        fontSize:
+                          AFP_FONT_SIZE.vaccinationPostParalysisDateLabel,
+                        fontWeight:
+                          AFP_FONT_WEIGHT.vaccinationPostParalysisDateLabel,
+                        color: "#52677e",
+                      }}
                     >
                       Date of the OPV
                     </FieldLabel>
 
-                    <div
-                      className={`
-                        w-full min-w-0
-                        sm:w-47.5 sm:shrink-0
-                        ${
+                    <Box
+                      component="div"
+                      sx={mergeAfpSx(
+                        AFP_BOX_SIZING_SX,
+                        mergeAfpSx(
+                          {
+                            width: "100%",
+                            minWidth: "0px",
+                            "@media (min-width: 640px)": {
+                              width: "190px",
+                              flexShrink: 0,
+                            },
+                          },
                           opvAfterDateError
-                            ? "[&_.MuiFormHelperText-root]:hidden"
-                            : ""
-                        }
-                      `}
+                            ? {
+                                "& .MuiFormHelperText-root": {
+                                  display: "none",
+                                },
+                              }
+                            : {},
+                        ),
+                      )}
                     >
                       <DateField
                         value={vaccination.opvAfterParalysisDate}
@@ -6135,18 +6773,17 @@ function VaccinationHistorySection() {
                         ariaLabel="Date of OPV after paralysis onset"
                         errorMessage={opvAfterDateError}
                       />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 </ValidatedField>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         </>
       )}
-    </section>
+    </Box>
   );
 }
-
 // ===== Merged source: MuscleStrengthSelect.tsx =====
 interface MuscleStrengthSelectProps {
   value: MuscleScore;
@@ -6155,7 +6792,6 @@ interface MuscleStrengthSelectProps {
   disabled?: boolean;
   error?: boolean;
 }
-
 function MuscleStrengthSelect({
   value,
   onChange,
@@ -6174,7 +6810,6 @@ function MuscleStrengthSelect({
     }
     onChange(numericValue as Exclude<MuscleScore, null>);
   };
-
   return (
     <FormControl fullWidth size="small" disabled={disabled} error={error}>
       <Select
@@ -6185,18 +6820,12 @@ function MuscleStrengthSelect({
         renderValue={(selected) => {
           if (selected === "") {
             return (
-              <span
-                className="
-                  text-[#94a3b8]
-                "
-              >
+              <Box component="span" sx={{ color: "#94a3b8" }}>
                 Select score
-              </span>
+              </Box>
             );
           }
-
           const numericValue = Number(selected);
-
           return String(numericValue);
         }}
         sx={{
@@ -6253,13 +6882,11 @@ function MuscleStrengthSelect({
     </FormControl>
   );
 }
-
 // ===== Merged source: ReflexBodyDiagram(2).tsx =====
 export interface ReflexBodyDiagramProps {
-  className?: string;
+  sx?: SxProps<Theme>;
   renderer?: "mui" | "svg";
 }
-
 const REFLEX_BODY_GEOMETRY = {
   centerX: 180,
   headCenterY: 80,
@@ -6273,12 +6900,10 @@ const REFLEX_BODY_GEOMETRY = {
   ankleY: 530,
   footLength: 25, // Perpendicular (90°) to the lower leg.
 } as const;
-
 const BODY_CENTER = REFLEX_BODY_GEOMETRY.centerX;
 const SHOULDER_Y = REFLEX_BODY_GEOMETRY.shoulderY;
 const ELBOW_Y = SHOULDER_Y + REFLEX_BODY_GEOMETRY.armDrop;
 const KNEE_Y = REFLEX_BODY_GEOMETRY.torsoEndY + REFLEX_BODY_GEOMETRY.thighDrop;
-
 export const REFLEX_ANCHORS = {
   biceps: {
     label: "Biceps",
@@ -6290,9 +6915,9 @@ export const REFLEX_ANCHORS = {
   },
   brachioradialis: {
     label: "Brachioradialis",
-    y: ELBOW_Y - 10,
-    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun - 20,
-    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun + 20,
+    y: ELBOW_Y - 30,
+    rightX: BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun - 60,
+    leftX: BODY_CENTER + REFLEX_BODY_GEOMETRY.armRun + 60,
     dropdownY: 220,
     connectorGap: 20,
   },
@@ -6329,7 +6954,6 @@ export const REFLEX_ANCHORS = {
     connectorGap: -5,
   },
 } as const;
-
 export const REFLEX_DIAGRAM_LAYOUT = {
   width: 371,
   height: 533.75,
@@ -6341,7 +6965,6 @@ export const REFLEX_DIAGRAM_LAYOUT = {
   stageHeight: 480,
   controlCenterOffset: 12.5,
 } as const;
-
 const BODY_LINES = [
   [BODY_CENTER, SHOULDER_Y, BODY_CENTER, REFLEX_BODY_GEOMETRY.torsoEndY],
   [BODY_CENTER, SHOULDER_Y, BODY_CENTER - REFLEX_BODY_GEOMETRY.armRun, ELBOW_Y],
@@ -6399,15 +7022,13 @@ const BODY_LINES = [
     REFLEX_BODY_GEOMETRY.ankleY,
   ],
 ] as const;
-
 function ReflexBodyDiagram({
-  className = "",
+  sx = {},
   renderer = "mui",
 }: ReflexBodyDiagramProps) {
   const uniqueId = useId();
   const titleId = `${uniqueId}-title`;
   const descriptionId = `${uniqueId}-description`;
-
   const contents = (
     <>
       <title id={titleId}>Infant reflex examination diagram</title>
@@ -6490,26 +7111,29 @@ function ReflexBodyDiagram({
       ))}
     </>
   );
-
   const rootProps = {
     viewBox: `${REFLEX_DIAGRAM_LAYOUT.viewBoxMinX} 0 ${REFLEX_DIAGRAM_LAYOUT.viewBoxWidth} 610`,
     xmlns: "http://www.w3.org/2000/svg",
-    className,
     role: "img" as const,
     "aria-labelledby": `${titleId} ${descriptionId}`,
   };
-
   if (renderer === "mui") {
     return (
-      <Box component="svg" {...rootProps} sx={{ display: "block" }}>
+      <Box
+        component="svg"
+        {...rootProps}
+        sx={mergeAfpSx({ display: "block" }, sx)}
+      >
         {contents}
       </Box>
     );
   }
-
-  return <svg {...rootProps}>{contents}</svg>;
+  return (
+    <Box component="svg" {...rootProps} sx={sx}>
+      {contents}
+    </Box>
+  );
 }
-
 // ===== Merged source: ReflexSelect(2).tsx =====
 interface ReflexScoreSelectProps {
   type: "score";
@@ -6521,7 +7145,6 @@ interface ReflexScoreSelectProps {
   errorId?: string;
   connectedMobile?: boolean;
 }
-
 interface PlantarReflexSelectProps {
   type: "plantar";
   value: PlantarReflexValue;
@@ -6532,9 +7155,7 @@ interface PlantarReflexSelectProps {
   errorId?: string;
   connectedMobile?: boolean;
 }
-
 type ReflexSelectProps = ReflexScoreSelectProps | PlantarReflexSelectProps;
-
 function ReflexSelect(props: ReflexSelectProps) {
   const {
     type,
@@ -6545,37 +7166,28 @@ function ReflexSelect(props: ReflexSelectProps) {
     errorId,
     connectedMobile = false,
   } = props;
-
   const options =
     type === "score" ? REFLEX_SCORE_OPTIONS : PLANTAR_REFLEX_OPTIONS;
-
   const handleChange = (event: SelectChangeEvent<string>) => {
     const selected = event.target.value;
-
     if (type === "score") {
       const valid = REFLEX_SCORE_OPTIONS.some(
         (option) => option.value === selected,
       );
-
       if (valid) {
         props.onChange(selected as Exclude<ReflexScoreCode, null>);
       }
-
       return;
     }
-
     const valid = PLANTAR_REFLEX_OPTIONS.some(
       (option) => option.value === selected,
     );
-
     if (valid) {
       props.onChange(selected as Exclude<PlantarReflexValue, null>);
     }
   };
-
   // NEW: MUI v9 error state
   const hasError = Boolean(errorMessage);
-
   return (
     <FormControl
       fullWidth
@@ -6594,14 +7206,12 @@ function ReflexSelect(props: ReflexSelectProps) {
         renderValue={(selected) => {
           if (!selected) {
             return (
-              <span className="text-[#475569]">
+              <Box component="span" sx={{ color: "#475569" }}>
                 {type === "score" ? "Reflex Score" : "Plantar Reflex"}
-              </span>
+              </Box>
             );
           }
-
           const option = options.find((item) => item.value === selected);
-
           return type === "score" ? selected : (option?.label ?? selected);
         }}
         sx={{
@@ -6645,7 +7255,6 @@ function ReflexSelect(props: ReflexSelectProps) {
             paper: {
               sx: {
                 maxWidth: 220,
-
                 "& .MuiMenuItem-root": {
                   whiteSpace: "normal",
                   fontSize: AFP_FONT_SIZE.reflexDropdownOption,
@@ -6686,7 +7295,6 @@ function ReflexSelect(props: ReflexSelectProps) {
     </FormControl>
   );
 }
-
 // ===== Merged source: CheckboxField(4).tsx =====
 interface CheckboxFieldProps {
   label: string;
@@ -6694,7 +7302,6 @@ interface CheckboxFieldProps {
   onChange: (checked: boolean) => void;
   disabled?: boolean;
 }
-
 function CheckboxField({
   label,
   checked,
@@ -6735,7 +7342,6 @@ function CheckboxField({
     />
   );
 }
-
 // ===== Merged source: DateField(4).tsx =====
 interface DateFieldProps {
   value: string;
@@ -6746,7 +7352,6 @@ interface DateFieldProps {
   ariaLabel: string;
   errorMessage?: string;
 }
-
 function getDateError(value: string, noFuture: boolean): string {
   if (!value.trim()) {
     return "";
@@ -6762,7 +7367,6 @@ function getDateError(value: string, noFuture: boolean): string {
   }
   return "";
 }
-
 function getTodayAsNativeDate(): string {
   const today = new Date();
   const year = today.getFullYear();
@@ -6770,7 +7374,6 @@ function getTodayAsNativeDate(): string {
   const day = String(today.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
-
 function DateField({
   value,
   onChange,
@@ -6792,19 +7395,15 @@ function DateField({
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const nativeValue = event.target.value;
-
     if (!nativeValue) {
       return;
     }
-
     onChange(convertNativeDateToDisplay(nativeValue));
   };
-
   const openCalendar = () => {
     if (disabled || !nativeDateRef.current) {
       return;
     }
-
     try {
       nativeDateRef.current.showPicker();
     } catch {
@@ -6812,9 +7411,8 @@ function DateField({
       nativeDateRef.current.click();
     }
   };
-
   return (
-    <div className="w-full">
+    <Box component="div" sx={mergeAfpSx(AFP_BOX_SIZING_SX, { width: "100%" })}>
       <TextField
         id={inputId}
         value={value}
@@ -6897,42 +7495,48 @@ function DateField({
         }}
       />
 
-      <input
+      <Box
+        component="input"
         ref={nativeDateRef}
         type="date"
         tabIndex={-1}
         aria-hidden="true"
         onChange={handleNativeDateChange}
         max={noFuture ? getTodayAsNativeDate() : undefined}
-        className="
-          pointer-events-none
-          absolute h-0 w-0 opacity-0
-        "
+        sx={{
+          pointerEvents: "none",
+          position: "absolute",
+          height: "0px",
+          width: "0px",
+          opacity: 0,
+        }}
       />
-    </div>
+    </Box>
   );
 }
-
 // ===== Merged source: FieldError(4).tsx =====
 interface FieldErrorProps {
   message?: string;
 }
-
 function FieldError({ message }: FieldErrorProps) {
   if (!message) {
     return null;
   }
-
   return (
-    <p
+    <Box
+      component="p"
       role="alert"
-      className="mt-1 text-(length:--afp-font-size-inline-field-error) leading-4 text-red-600"
+      sx={mergeAfpSx(AFP_PARAGRAPH_RESET_SX, {
+        marginTop: "4px",
+        fontSize: AFP_FONT_SIZE.inlineFieldError,
+        lineHeight: "16px",
+        color: "#dc2626",
+      })}
     >
       {message}
-    </p>
+    </Box>
   );
 }
-
 // ===== Merged source: NumberField(1).tsx =====
 export interface NumberFieldProps {
   value: number | null;
@@ -6941,11 +7545,9 @@ export interface NumberFieldProps {
   disabled?: boolean;
   errorMessage?: string;
   onTouched?: () => void;
-
   // NEW: MUI v9 error styling
   error?: boolean;
 }
-
 function NumberField({
   value,
   onChange,
@@ -6960,14 +7562,11 @@ function NumberField({
       onChange(null);
       return;
     }
-
     const parsed = Number(rawValue);
-
     if (Number.isInteger(parsed) && parsed >= 0) {
       onChange(parsed);
     }
   };
-
   return (
     <div>
       <TextField
@@ -6990,13 +7589,11 @@ function NumberField({
             xs: "100%",
             sm: 140,
           },
-
           "& .MuiOutlinedInput-root": {
             minHeight: 38,
             borderRadius: "8px",
             backgroundColor: "#ffffff",
           },
-
           "& input": {
             py: "8px",
             fontSize: AFP_FONT_SIZE.numberInput,
@@ -7009,13 +7606,11 @@ function NumberField({
     </div>
   );
 }
-
 // ===== Merged source: SelectField(1).tsx =====
 export interface SelectFieldOption {
   value: string;
   label: string;
 }
-
 interface SelectFieldProps {
   value: string;
   options: SelectFieldOption[];
@@ -7026,7 +7621,6 @@ interface SelectFieldProps {
   error?: boolean;
   errorId?: string;
 }
-
 function SelectField({
   value,
   options,
@@ -7040,7 +7634,6 @@ function SelectField({
   const handleChange = (event: SelectChangeEvent<string>) => {
     onChange(event.target.value);
   };
-
   return (
     <FormControl fullWidth size="small" disabled={disabled} error={error}>
       <Select
@@ -7054,11 +7647,13 @@ function SelectField({
         }}
         renderValue={(selected) => {
           if (!selected) {
-            return <span className="text-[#94a3b8]">{placeholder}</span>;
+            return (
+              <Box component="span" sx={{ color: "#94a3b8" }}>
+                {placeholder}
+              </Box>
+            );
           }
-
           const option = options.find((item) => item.value === selected);
-
           return option?.label ?? selected;
         }}
         sx={{
@@ -7067,24 +7662,19 @@ function SelectField({
           backgroundColor: "#ffffff",
           fontSize: AFP_FONT_SIZE.standardDropdown,
           fontWeight: AFP_FONT_WEIGHT.standardDropdown,
-
           "& .MuiOutlinedInput-notchedOutline": {
             borderColor: "#b9c8d8",
           },
-
           "&:hover .MuiOutlinedInput-notchedOutline": {
             borderColor: "#8ca6c1",
           },
-
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
             borderColor: "#2563eb",
           },
-
           "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline":
             {
               borderColor: "error.main",
             },
-
           "& .MuiSelect-select": {
             py: "8px",
           },
@@ -7098,10 +7688,7 @@ function SelectField({
           <MenuItem
             key={option.value}
             value={option.value}
-            sx={{
-              fontSize: AFP_FONT_SIZE.standardDropdownOption,
-              fontWeight: AFP_FONT_WEIGHT.standardDropdownOption,
-            }}
+            sx={AFP_DROPDOWN_OPTION_SX}
           >
             {option.label}
           </MenuItem>
@@ -7110,7 +7697,6 @@ function SelectField({
     </FormControl>
   );
 }
-
 // ===== Merged source: ToggleSwitch(4).tsx =====
 interface ToggleSwitchProps {
   checked: boolean;
@@ -7118,7 +7704,6 @@ interface ToggleSwitchProps {
   disabled?: boolean;
   ariaLabel: string;
 }
-
 function ToggleSwitch({
   checked,
   onChange,
@@ -7166,7 +7751,6 @@ function ToggleSwitch({
     />
   );
 }
-
 // ===== Required-field indicators (UI-only; existing validators stay authoritative) =====
 const AFP_REQUIRED_ALWAYS = new Set<string>([
   "signsSymptoms.feverWhenParalysisBegan",
@@ -7177,22 +7761,18 @@ const AFP_REQUIRED_ALWAYS = new Set<string>([
   "signsSymptoms.childAtHealthFacility",
   "signsSymptoms.siteOfParalysis",
 ]);
-
 function isAFPFieldRequired(fieldId: string, data: AFPFormData): boolean {
   if (fieldId.startsWith("clinicalInformation.")) return true;
   if (fieldId === "screeningDiagnosis") return false; // "if known"
   if (getAFPScreeningStatus(data.clinicalInformation) !== "eligible") {
     return false;
   }
-
   if (AFP_REQUIRED_ALWAYS.has(fieldId)) return true;
   if (fieldId.startsWith("clinicalExamination.")) return true;
-
   const signs = data.signsSymptoms;
   const vaccination = data.vaccinationHistory;
   const travel = data.travelHistory;
   // ORI is a separate form and is not part of AFP investigation state.
-
   switch (fieldId) {
     case "signsSymptoms.otherParalysisSite":
       return signs.siteOfParalysis.includes("other");
@@ -7231,7 +7811,6 @@ function isAFPFieldRequired(fieldId: string, data: AFPFormData): boolean {
       );
   }
 }
-
 function isAFPORIFieldRequired(fieldId: string, data: AFPORIFormData): boolean {
   switch (fieldId) {
     case "additionalInformation.searchForAdditionalCases":
@@ -7250,21 +7829,19 @@ function isAFPORIFieldRequired(fieldId: string, data: AFPORIFormData): boolean {
       return false;
   }
 }
-
 interface FieldLabelProps {
   children: ReactNode;
   fieldId: string;
   component?: "label" | "p" | "span";
-  className?: string;
+  sx?: SxProps<Theme>;
   htmlFor?: string;
   required?: boolean;
 }
-
 function FieldLabel({
   children,
   fieldId,
   component = "label",
-  className,
+  sx,
   htmlFor,
   required,
 }: FieldLabelProps) {
@@ -7278,7 +7855,6 @@ function FieldLabel({
     (oriContext
       ? isAFPORIFieldRequired(fieldId, oriContext.data)
       : isAFPFieldRequired(fieldId, investigationContext!.data));
-
   const content = (
     <>
       {children}
@@ -7293,50 +7869,48 @@ function FieldLabel({
       )}
     </>
   );
-
   if (component === "p") {
     return (
-      <Box component="p" className={className}>
+      <Box component="p" sx={sx}>
         {content}
       </Box>
     );
   }
   if (component === "span") {
     return (
-      <Box component="span" className={className}>
+      <Box component="span" sx={sx}>
         {content}
       </Box>
     );
   }
   return (
-    <Box component="label" htmlFor={htmlFor} className={className}>
+    <Box component="label" htmlFor={htmlFor} sx={sx}>
       {content}
     </Box>
   );
 }
-
 // ===== Merged source: ValidatedField(1).tsx =====
 interface ValidatedFieldProps {
   fieldId: string;
   error?: string;
   children: ReactNode;
-  className?: string;
+  sx?: SxProps<Theme>;
   showMessage?: boolean;
 }
-
 function ValidatedField({
   fieldId,
   error = "",
   children,
-  className = "",
+  sx = {},
   showMessage = true,
 }: ValidatedFieldProps) {
   return (
-    <div
+    <Box
+      component="div"
       data-afp-field={fieldId}
       role="group"
       aria-invalid={Boolean(error)}
-      className={`min-w-0 ${className}`}
+      sx={mergeAfpSx(AFP_BOX_SIZING_SX, mergeAfpSx({ minWidth: "0px" }, sx))}
     >
       {children}
       {error && showMessage && (
@@ -7356,10 +7930,9 @@ function ValidatedField({
           {error}
         </FormHelperText>
       )}
-    </div>
+    </Box>
   );
 }
-
 // ===== Merged source: YesNoField(4).tsx =====
 interface YesNoFieldProps {
   value: YesNo;
@@ -7369,26 +7942,71 @@ interface YesNoFieldProps {
   error?: boolean;
   errorId?: string;
 }
-
-function YesNoField({
+// Shared renderer for the three answer types. The original styling is retained per variant.
+type AFPChoiceVariant = "yesNo" | "yesNoPending" | "yesNoUnknown";
+interface AFPChoiceGroupProps<T extends string> {
+  value: T | null;
+  onChange: (value: T | null) => void;
+  items: readonly {
+    value: T;
+    label: string;
+  }[];
+  disabled?: boolean;
+  ariaLabel: string;
+  error?: boolean;
+  errorId?: string;
+  variant: AFPChoiceVariant;
+}
+const AFP_CHOICE_ITEMS = {
+  yesNo: [
+    { value: "yes", label: "Yes" },
+    { value: "no", label: "No" },
+  ],
+  yesNoPending: [
+    { value: "yes", label: "Yes" },
+    { value: "no", label: "No" },
+    { value: "pending", label: "Pending" },
+  ],
+  yesNoUnknown: [
+    { value: "yes", label: "Yes" },
+    { value: "no", label: "No" },
+    { value: "unknown", label: "Unknown" },
+  ],
+} as const;
+function AFPChoiceGroup<T extends string>({
   value,
   onChange,
+  items,
   disabled = false,
   ariaLabel,
   error = false,
   errorId,
-}: YesNoFieldProps) {
+  variant,
+}: AFPChoiceGroupProps<T>) {
+  const multi = variant !== "yesNo";
+  const pending = variant === "yesNoPending";
+  const fontSize = pending
+    ? AFP_FONT_SIZE.yesNoPendingButton
+    : multi
+      ? AFP_FONT_SIZE.yesNoUnknownButton
+      : AFP_FONT_SIZE.yesNoButton;
+  const fontWeight = pending
+    ? AFP_FONT_WEIGHT.yesNoPendingButton
+    : multi
+      ? AFP_FONT_WEIGHT.yesNoUnknownButton
+      : AFP_FONT_WEIGHT.yesNoButton;
+  const selectedWeight = pending
+    ? AFP_FONT_WEIGHT.yesNoPendingButtonSelected
+    : multi
+      ? AFP_FONT_WEIGHT.yesNoUnknownButtonSelected
+      : AFP_FONT_WEIGHT.yesNoButtonSelected;
+  const selectedBg = pending ? "#dceaff" : "#eef5ff";
   const handleChange = (
-    _event: React.MouseEvent<HTMLElement>,
-    nextValue: YesNo,
+    _event: MouseEvent<HTMLElement>,
+    nextValue: T | null,
   ) => {
-    if (nextValue === null) {
-      return;
-    }
-
-    onChange(nextValue);
+    if (nextValue !== null) onChange(nextValue);
   };
-
   return (
     <FormControl error={error} sx={{ m: 0, minWidth: 0 }}>
       <ToggleButtonGroup
@@ -7401,6 +8019,7 @@ function YesNoField({
         aria-describedby={error ? errorId : undefined}
         size="small"
         sx={{
+          ...(multi ? { display: "flex", flexWrap: "nowrap" } : {}),
           gap: "6px",
           "& .MuiToggleButtonGroup-grouped": {
             margin: 0,
@@ -7408,146 +8027,75 @@ function YesNoField({
             borderRadius: "7px !important",
           },
           "& .MuiToggleButton-root": {
-            minWidth: 54,
+            minWidth: multi ? { xs: 52, sm: pending ? 58 : 54 } : 54,
             height: 34,
-            px: 1.5,
-            py: 0.5,
+            px: multi ? { xs: 1, sm: 1.5 } : 1.5,
+            ...(!pending ? { py: 0.5 } : {}),
             color: "#64748b",
             backgroundColor: "#ffffff",
-            fontSize: AFP_FONT_SIZE.yesNoButton,
-            fontWeight: AFP_FONT_WEIGHT.yesNoButton,
+            fontSize,
+            fontWeight,
             lineHeight: 1,
             textTransform: "none",
-            transition:
-              "background-color 120ms ease, border-color 120ms ease, color 120ms ease",
-            "&:hover": {
-              backgroundColor: "#ffffff",
-            },
+            ...(multi ? { whiteSpace: "nowrap" } : {}),
+            ...(!pending
+              ? {
+                  transition:
+                    "background-color 120ms ease, border-color 120ms ease, color 120ms ease",
+                }
+              : {}),
+            "&:hover": { backgroundColor: "#ffffff" },
             "&.Mui-selected": {
               color: "#0756c9",
               borderColor: "#216fed !important",
-              backgroundColor: "#eef5ff",
-              fontWeight: AFP_FONT_WEIGHT.yesNoButtonSelected,
+              backgroundColor: selectedBg,
+              fontWeight: selectedWeight,
             },
-            "&.Mui-selected:hover": {
-              backgroundColor: "#eef5ff",
-            },
-            "&.Mui-disabled": {
-              color: "#94a3b8",
-              backgroundColor: "#f8fafc",
-            },
+            "&.Mui-selected:hover": { backgroundColor: selectedBg },
+            ...(!pending
+              ? {
+                  "&.Mui-disabled": {
+                    color: "#94a3b8",
+                    backgroundColor: "#f8fafc",
+                  },
+                }
+              : {}),
           },
         }}
       >
-        <ToggleButton value="yes">Yes</ToggleButton>
-
-        <ToggleButton value="no">No</ToggleButton>
+        {items.map(({ value: itemValue, label }) => (
+          <ToggleButton key={itemValue} value={itemValue}>
+            {label}
+          </ToggleButton>
+        ))}
       </ToggleButtonGroup>
     </FormControl>
   );
 }
-
+function YesNoField(props: YesNoFieldProps) {
+  return (
+    <AFPChoiceGroup {...props} variant="yesNo" items={AFP_CHOICE_ITEMS.yesNo} />
+  );
+}
 // ===== Merged source: YesNoPendingField(1).tsx =====
 interface YesNoPendingFieldProps {
   value: YesNoPending;
   onChange: (value: YesNoPending) => void;
   disabled?: boolean;
   ariaLabel: string;
-
   // Optional validation properties
   error?: boolean;
   errorId?: string;
 }
-
-function YesNoPendingField({
-  value,
-  onChange,
-  disabled = false,
-  ariaLabel,
-  error = false,
-  errorId,
-}: YesNoPendingFieldProps) {
-  const handleChange = (
-    _event: MouseEvent<HTMLElement>,
-    nextValue: YesNoPending,
-  ) => {
-    if (nextValue === null) {
-      return;
-    }
-    onChange(nextValue);
-  };
-
+function YesNoPendingField(props: YesNoPendingFieldProps) {
   return (
-    <FormControl
-      error={error}
-      sx={{
-        m: 0,
-        minWidth: 0,
-      }}
-    >
-      <ToggleButtonGroup
-        exclusive
-        value={value}
-        onChange={handleChange}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        aria-invalid={error || undefined}
-        aria-describedby={error ? errorId : undefined}
-        size="small"
-        sx={{
-          display: "flex",
-          flexWrap: "nowrap",
-          gap: "6px",
-
-          "& .MuiToggleButtonGroup-grouped": {
-            margin: 0,
-            border: `1px solid ${error ? "#d32f2f" : "#cbdcf0"} !important`,
-            borderRadius: "7px !important",
-          },
-
-          "& .MuiToggleButton-root": {
-            minWidth: {
-              xs: 52,
-              sm: 58,
-            },
-            height: 34,
-            px: {
-              xs: 1,
-              sm: 1.5,
-            },
-            color: "#64748b",
-            backgroundColor: "#ffffff",
-            fontSize: AFP_FONT_SIZE.yesNoPendingButton,
-            fontWeight: AFP_FONT_WEIGHT.yesNoPendingButton,
-            lineHeight: 1,
-            textTransform: "none",
-            whiteSpace: "nowrap",
-
-            "&:hover": {
-              backgroundColor: "#ffffff",
-            },
-
-            "&.Mui-selected": {
-              color: "#0756c9",
-              borderColor: "#216fed !important",
-              backgroundColor: "#dceaff",
-              fontWeight: AFP_FONT_WEIGHT.yesNoPendingButtonSelected,
-            },
-
-            "&.Mui-selected:hover": {
-              backgroundColor: "#dceaff",
-            },
-          },
-        }}
-      >
-        <ToggleButton value="yes">Yes</ToggleButton>
-        <ToggleButton value="no">No</ToggleButton>
-        <ToggleButton value="pending">Pending</ToggleButton>
-      </ToggleButtonGroup>
-    </FormControl>
+    <AFPChoiceGroup
+      {...props}
+      variant="yesNoPending"
+      items={AFP_CHOICE_ITEMS.yesNoPending}
+    />
   );
 }
-
 // ===== Merged source: YesNoUnknownField(1).tsx =====
 interface YesNoUnknownFieldProps {
   value: YesNoUnknown;
@@ -7557,144 +8105,46 @@ interface YesNoUnknownFieldProps {
   error?: boolean;
   errorId?: string;
 }
-
-function YesNoUnknownField({
-  value,
-  onChange,
-  disabled = false,
-  ariaLabel,
-  error = false,
-  errorId,
-}: YesNoUnknownFieldProps) {
-  const handleChange = (
-    _event: MouseEvent<HTMLElement>,
-    nextValue: YesNoUnknown,
-  ) => {
-    if (nextValue === null) {
-      return;
-    }
-
-    onChange(nextValue);
-  };
-
+function YesNoUnknownField(props: YesNoUnknownFieldProps) {
   return (
-    <FormControl error={error} sx={{ m: 0, minWidth: 0 }}>
-      <ToggleButtonGroup
-        exclusive
-        value={value}
-        onChange={handleChange}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        aria-invalid={error || undefined}
-        aria-describedby={error ? errorId : undefined}
-        size="small"
-        sx={{
-          display: "flex",
-          flexWrap: "nowrap",
-          gap: "6px",
-
-          "& .MuiToggleButtonGroup-grouped": {
-            margin: 0,
-            border: `1px solid ${error ? "#d32f2f" : "#cbdcf0"} !important`,
-            borderRadius: "7px !important",
-          },
-
-          "& .MuiToggleButton-root": {
-            minWidth: {
-              xs: 52,
-              sm: 54,
-            },
-            height: 34,
-            px: {
-              xs: 1,
-              sm: 1.5,
-            },
-            py: 0.5,
-            color: "#64748b",
-            backgroundColor: "#ffffff",
-            fontSize: AFP_FONT_SIZE.yesNoUnknownButton,
-            fontWeight: AFP_FONT_WEIGHT.yesNoUnknownButton,
-            lineHeight: 1,
-            textTransform: "none",
-            whiteSpace: "nowrap",
-            transition:
-              "background-color 120ms ease, border-color 120ms ease, color 120ms ease",
-
-            "&:hover": {
-              backgroundColor: "#ffffff",
-            },
-
-            "&.Mui-selected": {
-              color: "#0756c9",
-              borderColor: "#216fed !important",
-              backgroundColor: "#eef5ff",
-              fontWeight: AFP_FONT_WEIGHT.yesNoUnknownButtonSelected,
-            },
-
-            "&.Mui-selected:hover": {
-              backgroundColor: "#eef5ff",
-            },
-
-            "&.Mui-disabled": {
-              color: "#94a3b8",
-              backgroundColor: "#f8fafc",
-            },
-          },
-        }}
-      >
-        <ToggleButton value="yes">Yes</ToggleButton>
-        <ToggleButton value="no">No</ToggleButton>
-        <ToggleButton value="unknown">Unknown</ToggleButton>
-      </ToggleButtonGroup>
-    </FormControl>
+    <AFPChoiceGroup
+      {...props}
+      variant="yesNoUnknown"
+      items={AFP_CHOICE_ITEMS.yesNoUnknown}
+    />
   );
 }
-
 // The ORI page owns independent state; it never calls the AFP investigation API.
 // Its submit control validates locally until an approved ORI backend is connected.
 export function AFPORIStandalonePage() {
   const [oriData, setOriData] = useState<AFPORIFormData>(
     createInitialAFPAdditionalInformation,
   );
-
   // Local demo: record ID remains in memory until the page refreshes.
   const oriIdRef = useRef<string | null>(null);
   const lastSavedJsonRef = useRef<string | null>(null);
-
   const [savedOriId, setSavedOriId] = useState<string | null>(null);
-
   const [verification, setVerification] = useState<string | null>(null);
-
   const [verifying, setVerifying] = useState(false);
-
   const handleORISubmit = useCallback(async (payload: AFPORIFormData) => {
     // First successful save -> POST.
     // Subsequent saves -> PUT with the same record ID.
     const record = oriIdRef.current
       ? await updateORIRecord(oriIdRef.current, payload)
       : await createORIRecord(payload);
-
     oriIdRef.current = record.id;
-
     lastSavedJsonRef.current = stableAFPJson(payload);
-
     setSavedOriId(record.id);
     setVerification(null);
-
     return { id: record.id };
   }, []);
-
   const verifyORI = useCallback(async () => {
     const id = oriIdRef.current;
-
     if (!id || verifying) return;
-
     setVerifying(true);
     setVerification(null);
-
     try {
       const record = await getORIRecord<AFPORIFormData>(id);
-
       setVerification(
         stableAFPJson(record.data) === lastSavedJsonRef.current
           ? "Verified: saved ORI data matches the last successful submission."
@@ -7710,25 +8160,11 @@ export function AFPORIStandalonePage() {
       setVerifying(false);
     }
   }, [verifying]);
-
   return (
-    <Box
-      component="main"
-      style={AFP_TYPOGRAPHY_VARIABLES}
-      className="mx-auto w-full max-w-350 px-3 py-6 sm:px-6 lg:py-8"
-    >
-      <Box className="mb-6">
-        <Typography
-          component="h1"
-          sx={{
-            color: "#173b69",
-            fontSize: {
-              xs: AFP_FONT_SIZE.pageTitleMobile,
-              sm: AFP_FONT_SIZE.pageTitleDesktop,
-            },
-            fontWeight: AFP_FONT_WEIGHT.pageTitle,
-          }}
-        >
+    <Box component="main" sx={AFP_PAGE_CONTAINER_SX}>
+      <GlobalStyles styles={{ body: { margin: 0 } }} />
+      <Box sx={{ marginBottom: "24px" }}>
+        <Typography component="h1" sx={AFP_PAGE_TITLE_SX}>
           Outbreak response immunization (ORI)
         </Typography>
       </Box>
@@ -7740,10 +8176,13 @@ export function AFPORIStandalonePage() {
           fullFormReady
           onSubmit={handleORISubmit}
         >
-          <div className="space-y-4" style={AFP_TYPOGRAPHY_VARIABLES}>
+          <Box
+            component="div"
+            sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_GLOBAL_FONT_RESET_SX)}
+          >
             <AdditionalInformationSection />
             <AFPSubmitButton label="Submit ORI" />
-          </div>
+          </Box>
         </AFPValidationProvider>
       </AFPORIFormProvider>
 
@@ -7757,13 +8196,7 @@ export function AFPORIStandalonePage() {
             gap: 1.5,
           }}
         >
-          <Typography
-            sx={{
-              fontSize: "0.8rem",
-              color: "text.secondary",
-              overflowWrap: "anywhere",
-            }}
-          >
+          <Typography sx={AFP_SAVED_RECORD_META_SX}>
             Local ORI record ID: {savedOriId}
           </Typography>
 
@@ -7802,52 +8235,23 @@ export function AFPORIStandalonePage() {
             backgroundColor: "#f8fafc",
           }}
         >
-          <Typography
-            component="h2"
-            sx={{
-              color: "#173b69",
-              fontSize: AFP_FONT_SIZE.developmentPanelTitle,
-              fontWeight: AFP_FONT_WEIGHT.developmentPanelTitle,
-            }}
-          >
+          <Typography component="h2" sx={AFP_DEVELOPMENT_TITLE_SX}>
             ORI Development State
           </Typography>
 
-          <Typography
-            sx={{
-              mt: 0.25,
-              color: "#64748b",
-              fontSize: AFP_FONT_SIZE.developmentPanelDescription,
-            }}
-          >
+          <Typography sx={AFP_DEVELOPMENT_DESCRIPTION_SX}>
             Current ORI JSON preview. Submit sends these six fields to the
             independent local ORI API.
           </Typography>
         </Box>
 
-        <Box
-          component="pre"
-          sx={{
-            m: 0,
-            p: 2,
-            maxHeight: 600,
-            overflow: "auto",
-            backgroundColor: "#0f172a",
-            color: "#e2e8f0",
-            fontFamily: "Consolas, 'Courier New', monospace",
-            fontSize: AFP_FONT_SIZE.developmentJsonPreview,
-            lineHeight: 1.55,
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-          }}
-        >
+        <Box component="pre" sx={AFP_JSON_PREVIEW_SX}>
           {JSON.stringify(oriData, null, 2)}
         </Box>
       </Paper>
     </Box>
   );
 }
-
 // Routes are separated without a new routing package. Vite's SPA fallback
 // serves index.html for /ori in local development.
 export default function AFPDemoPage() {
