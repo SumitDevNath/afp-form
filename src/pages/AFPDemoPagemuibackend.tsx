@@ -87,12 +87,6 @@ export const AFP_FONT_SIZE = {
   signsFacilityFieldLabel: "11px",
   signsQuestion: "14px",
   // Vaccination history
-  vaccinationQuestion: "12px",
-  vaccinationSourceDropdown: "0.76rem",
-  vaccinationHeaderToggleLabel: "12px",
-  vaccinationHiddenNotice: "0.875rem",
-  vaccinationPostParalysisQuestion: "13px",
-  vaccinationPostParalysisDateLabel: "11px",
   // Travel history
   travelHeaderToggleLabel: "12px",
   travelHiddenNotice: "0.875rem",
@@ -156,12 +150,6 @@ export const AFP_FONT_WEIGHT = {
   // Signs & symptoms
   signsFacilityFieldLabel: 600,
   signsQuestion: 600,
-  // Vaccination history
-  vaccinationQuestion: 600,
-  vaccinationSourceDropdown: 400,
-  vaccinationHeaderToggleLabel: 600,
-  vaccinationPostParalysisQuestion: 600,
-  vaccinationPostParalysisDateLabel: 600,
   // Travel history
   travelHeaderToggleLabel: 600,
   travelNotificationQuestion: 600,
@@ -388,14 +376,6 @@ const AFP_DATE_HELPER_SX: SxProps<Theme> = {
   "& .MuiFormHelperText-root": {
     marginTop: "4px !important",
   },
-};
-const AFP_DROPDOWN_OPTION_SX: SxProps<Theme> = {
-  fontSize: AFP_FONT_SIZE.standardDropdownOption,
-  fontWeight: AFP_FONT_WEIGHT.standardDropdownOption,
-};
-const AFP_DATE_WRAPPER_SX: SxProps<Theme> = {
-  minWidth: "0px",
-  "& .MuiFormHelperText-root": { marginTop: "4px !important" },
 };
 // Shared presentation-only wrapper: still renders the same div and h2.
 function AFPPlainSectionHeader({
@@ -1813,7 +1793,6 @@ function AFPValidationBridge({
       combineAFPValidators<AFPFormData>(
         validateClinicalInformation,
         validateSignsSymptoms,
-        validateVaccinationHistory,
         validateTravelHistory,
         validateClinicalExamination,
         validatePreviousHealthcareContacts,
@@ -1947,7 +1926,7 @@ function AFPFormContent({
       {screeningStatus === "eligible" && (
         <>
           <SignsSymptomsSection facilityOptions={facilityOptions} />
-          <VaccinationHistorySection />
+          <SharedVaccinationHistoryHandoff />
           <TravelHistorySection />
           <ClinicalExaminationSection />
           <PreviousHealthcareContactsSection
@@ -1956,7 +1935,6 @@ function AFPFormContent({
         </>
       )}
 
-      {/* Validation pilot: currently validates Clinical Information only. */}
       <AFPSubmitButton />
     </Box>
   );
@@ -2118,7 +2096,10 @@ function AFPInvestigationDemoPage() {
               Development State
             </Typography>
             <Typography sx={AFP_DEVELOPMENT_DESCRIPTION_SX}>
-              Frontend-only JSON preview. This is not an API payload.
+              Frontend-only JSON preview. This is not an API payload. The
+              vaccinationHistory object is retained for compatibility with the
+              existing AFP backend; its inputs are supplied by the shared NDSS
+              module.
             </Typography>
           </Box>
         </AccordionSummary>
@@ -6000,6 +5981,19 @@ function TravelHistorySection() {
           component="div"
           sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_BODY_PADDING_SX)}
         >
+          <Typography
+            variant="body2"
+            sx={{
+              color: "#718096",
+              fontSize: "1rem",
+            }}
+          >
+            Here you can provide details about the patient's travel history.
+            However, for AFP specific, need to include the following
+            information: whether they have been notified to the concerned DSFP
+            or SIMO for additional cases and ORI. Please ensure that all
+            relevant information is accurately recorded.
+          </Typography>
           {/* AFP-SPECIFIC DSFP / SIMO FIELD */}
           <Box
             component="div"
@@ -6103,390 +6097,20 @@ function TravelHistorySection() {
     </Box>
   );
 }
-// ===== Merged source: VaccinationHistorySection(3).tsx =====
-type DoseEntryField = "opvCampaignDoses" | "opvRoutineDoses" | "ipvDoses";
-type VaccinationDateField =
-  | "lastOpvDoseBeforeParalysisDate"
-  | "lastIpvDoseBeforeParalysisDate"
-  | "opvAfterParalysisDate";
-interface QuestionConfig<T extends string> {
-  number: number;
-  label: string;
-  field: T;
-}
-interface DoseQuestionProps {
-  number: number;
-  label: string;
-  fieldId: string;
-  value: AFPVaccinationDoseEntry;
-  disabled?: boolean;
-  onSourceChange: (value: VaccinationRecordSource) => void;
-  onDoseChange: (value: number | null) => void;
-  sourceError?: string;
-  doseError?: string;
-}
-interface DateQuestionProps {
-  number: number;
-  label: string;
-  fieldId: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  error?: string;
-}
-// =========================================================
-// QUESTION CONFIGURATIONS — UNCHANGED
-// =========================================================
-const doseQuestions: QuestionConfig<DoseEntryField>[] = [
-  {
-    number: 1,
-    label:
-      "Number of OPV doses received through campaigns (e.g. NID, Mop-up, MNT)",
-    field: "opvCampaignDoses",
-  },
-  {
-    number: 2,
-    label: "Number of OPV doses received through routine EPI (DPT/Penta/MR)",
-    field: "opvRoutineDoses",
-  },
-  {
-    number: 4,
-    label: "IPV doses received",
-    field: "ipvDoses",
-  },
-];
-const dateQuestions: QuestionConfig<VaccinationDateField>[] = [
-  {
-    number: 3,
-    label: "Date of last OPV dose before paralysis onset",
-    field: "lastOpvDoseBeforeParalysisDate",
-  },
-  {
-    number: 5,
-    label: "Date of last IPV dose before paralysis onset",
-    field: "lastIpvDoseBeforeParalysisDate",
-  },
-];
-// =========================================================
-// SHARED STYLING — UNCHANGED
-// =========================================================
-const questionLabelClass_VaccinationHistory = {
-  margin: "0px",
-  paddingTop: "8px",
-  fontSize: AFP_FONT_SIZE.vaccinationQuestion,
-  fontWeight: AFP_FONT_WEIGHT.vaccinationQuestion,
-  lineHeight: "20px",
-  color: "#173b69",
-};
-const questionRowClass_VaccinationHistory = {
-  display: "grid",
-  gap: "12px",
-  borderBottom: "1px solid",
-  borderColor: "#e3ebf3",
-  paddingTop: "16px",
-  paddingBottom: "16px",
-  "@media (min-width: 768px)": { alignItems: "flex-start" },
-};
-const recordSourceSelectSx = {
-  minHeight: 38,
-  borderRadius: "8px",
-  backgroundColor: "#ffffff",
-  fontSize: AFP_FONT_SIZE.vaccinationSourceDropdown,
-  fontWeight: AFP_FONT_WEIGHT.vaccinationSourceDropdown,
-  "& .MuiOutlinedInput-notchedOutline": {
-    borderColor: "#b9c8d8",
-  },
-  "&:hover .MuiOutlinedInput-notchedOutline": {
-    borderColor: "#8ca6c1",
-  },
-  "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-    borderColor: "#2563eb",
-  },
-  "& .MuiSelect-select": {
-    py: "8px",
-  },
-};
-function RecordSourceSelect({
-  value,
-  onChange,
-  disabled = false,
-  ariaLabel,
-  error = false,
-  errorId,
-}: {
-  value: VaccinationRecordSource;
-  onChange: (value: VaccinationRecordSource) => void;
-  disabled?: boolean;
-  ariaLabel: string;
-  error?: boolean;
-  errorId?: string;
-}) {
-  const handleChange = (event: SelectChangeEvent<string>) => {
-    const selected = event.target.value;
-    if (selected === "card" || selected === "history") {
-      onChange(selected);
-    }
-  };
-  return (
-    <FormControl size="small" fullWidth disabled={disabled} error={error}>
-      <Select
-        value={value ?? ""}
-        onChange={handleChange}
-        displayEmpty
-        inputProps={{
-          "aria-label": ariaLabel,
-          "aria-invalid": error || undefined,
-          "aria-describedby": error ? errorId : undefined,
-        }}
-        renderValue={(selected) =>
-          !selected ? (
-            <Box component="span" sx={{ color: "#94a3b8" }}>
-              By Card/ History
-            </Box>
-          ) : (
-            (VACCINATION_RECORD_SOURCE_OPTIONS.find(
-              (option) => option.value === selected,
-            )?.label ?? selected)
-          )
-        }
-        sx={{
-          ...recordSourceSelectSx,
-          "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline":
-            {
-              borderColor: "error.main",
-            },
-        }}
-      >
-        {VACCINATION_RECORD_SOURCE_OPTIONS.map((option) => (
-          <MenuItem
-            key={option.value}
-            value={option.value}
-            sx={AFP_DROPDOWN_OPTION_SX}
-          >
-            {option.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
-}
-function DoseQuestion({
-  number,
-  label,
-  fieldId,
-  value,
-  disabled = false,
-  onSourceChange,
-  onDoseChange,
-  sourceError = "",
-  doseError = "",
-}: DoseQuestionProps) {
-  const sourceFieldId = `${fieldId}.recordSource`;
-  const doseFieldId = `${fieldId}.numberOfDoses`;
-  return (
-    <Box
-      component="div"
-      sx={mergeAfpSx(
-        AFP_BOX_SIZING_SX,
-        mergeAfpSx(questionRowClass_VaccinationHistory, {
-          "@media (min-width: 768px)": {
-            gridTemplateColumns: "minmax(0,1fr) 130px 90px",
-          },
-        }),
-      )}
-    >
-      <FieldLabel
-        fieldId={sourceFieldId}
-        component="p"
-        sx={questionLabelClass_VaccinationHistory}
-      >
-        {number}. {label}
-      </FieldLabel>
-
-      {/* CARD / HISTORY */}
-      <ValidatedField
-        fieldId={sourceFieldId}
-        error={sourceError}
-        sx={AFP_DATE_WRAPPER_SX}
-      >
-        <RecordSourceSelect
-          value={value.recordSource}
-          onChange={onSourceChange}
-          disabled={disabled}
-          ariaLabel={`${label} record source`}
-          error={Boolean(sourceError)}
-          errorId={`${sourceFieldId}-error`}
-        />
-      </ValidatedField>
-
-      {/* NUMBER OF DOSES */}
-      <ValidatedField
-        fieldId={doseFieldId}
-        error={doseError}
-        sx={AFP_DATE_WRAPPER_SX}
-      >
-        <SelectField
-          value={
-            value.numberOfDoses === null ? "" : String(value.numberOfDoses)
-          }
-          options={VACCINATION_DOSE_OPTIONS}
-          onChange={(selected) => {
-            const parsed = Number(selected);
-            onDoseChange(Number.isInteger(parsed) ? parsed : null);
-          }}
-          placeholder="Dose"
-          ariaLabel={`${label} number of doses`}
-          disabled={disabled}
-          error={Boolean(doseError)}
-          errorId={`${doseFieldId}-error`}
-        />
-      </ValidatedField>
-    </Box>
-  );
-}
-function DateQuestion({
-  number,
-  label,
-  fieldId,
-  value,
-  onChange,
-  disabled = false,
-  error = "",
-}: DateQuestionProps) {
-  return (
-    <ValidatedField
-      fieldId={fieldId}
-      error={error}
-      sx={{ borderBottom: "1px solid", borderColor: "#e3ebf3" }}
-    >
-      <Box
-        component="div"
-        sx={mergeAfpSx(
-          AFP_BOX_SIZING_SX,
-          mergeAfpSx(
-            {
-              display: "grid",
-              gap: "12px",
-              "@media (min-width: 768px)": {
-                gridTemplateColumns: "minmax(0,1fr) 180px",
-                alignItems: "flex-start",
-              },
-            },
-            error
-              ? { paddingTop: "16px", paddingBottom: "4px" }
-              : { paddingTop: "16px", paddingBottom: "16px" },
-          ),
-        )}
-      >
-        <FieldLabel
-          fieldId={fieldId}
-          component="p"
-          sx={questionLabelClass_VaccinationHistory}
-        >
-          {number}. {label}
-        </FieldLabel>
-
-        <Box
-          component="div"
-          sx={mergeAfpSx(
-            AFP_BOX_SIZING_SX,
-            error ? { "& .MuiFormHelperText-root": { display: "none" } } : {},
-          )}
-        >
-          <DateField
-            value={value}
-            onChange={onChange}
-            disabled={disabled}
-            noFuture
-            ariaLabel={label}
-            errorMessage={error}
-          />
-        </Box>
-      </Box>
-    </ValidatedField>
-  );
-}
-function VaccinationHistorySection() {
-  const { data, updateData, readOnly } = useAFPForm();
-  // NEW: shared submission validation.
-  const { errors } = useAFPValidation();
-  const vaccination = data.vaccinationHistory;
-  const updateVaccination = (
-    updater: (previous: AFPVaccinationHistory) => AFPVaccinationHistory,
-  ) => {
-    updateData((previous) => ({
-      ...previous,
-      vaccinationHistory: updater(previous.vaccinationHistory),
-    }));
-  };
-  const handleAvailabilityChange = (available: boolean) => {
-    updateData((previous) => ({
-      ...previous,
-      vaccinationHistory: available
-        ? {
-            ...previous.vaccinationHistory,
-            available: true,
-          }
-        : {
-            available: false,
-            opvCampaignDoses: {
-              recordSource: null,
-              numberOfDoses: null,
-            },
-            opvRoutineDoses: {
-              recordSource: null,
-              numberOfDoses: null,
-            },
-            lastOpvDoseBeforeParalysisDate: "",
-            ipvDoses: {
-              recordSource: null,
-              numberOfDoses: null,
-            },
-            lastIpvDoseBeforeParalysisDate: "",
-            opvGivenAfterParalysis: null,
-            opvAfterParalysisDate: "",
-          },
-    }));
-  };
-  const updateDoseEntry = (
-    field: DoseEntryField,
-    changes: Partial<AFPVaccinationDoseEntry>,
-  ) => {
-    updateVaccination((previous) => ({
-      ...previous,
-      [field]: {
-        ...previous[field],
-        ...changes,
-      },
-    }));
-  };
-  const updateDate = (field: VaccinationDateField, value: string) => {
-    updateVaccination((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
-  const updateOpvAfterParalysis = (value: YesNoUnknown) => {
-    updateVaccination((previous) => ({
-      ...previous,
-      opvGivenAfterParalysis: value,
-      opvAfterParalysisDate:
-        value === "yes" ? previous.opvAfterParalysisDate : "",
-    }));
-  };
-  const q6FieldId = "vaccinationHistory.opvGivenAfterParalysis";
-  const q6Error = errors[q6FieldId] ?? "";
-  const opvAfterDateFieldId = "vaccinationHistory.opvAfterParalysisDate";
-  const opvAfterDateError = errors[opvAfterDateFieldId] ?? "";
+// ===== Shared NDSS Vaccination History integration boundary =====
+// The senior developer owns the shared vaccination input component.
+// AFP-specific field keys and conditional rules are documented separately.
+// Keep AFPVaccinationHistory and its initial-state factory for the current
+// FastAPI request contract; do not render or validate duplicate inputs here.
+function SharedVaccinationHistoryHandoff() {
   return (
     <Box
       component="section"
       sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_CARD_SX)}
     >
-      {/* SECTION HEADER */}
       <Box
         component="div"
-        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_TOGGLE_HEADER_SX)}
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_HEADER_SX)}
       >
         <Box
           component="h2"
@@ -6494,293 +6118,30 @@ function VaccinationHistorySection() {
         >
           Vaccination History
         </Box>
-
-        <Box
-          component="div"
-          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-            display: "flex",
-            width: "fit-content",
-            alignItems: "center",
-            gap: "8px",
-            borderRadius: "12px",
-            backgroundColor: "#deebfb",
-            paddingLeft: "12px",
-            paddingRight: "12px",
-            paddingTop: "6px",
-            paddingBottom: "6px",
-          })}
-        >
-          <Box
-            component="span"
-            sx={{
-              fontSize: AFP_FONT_SIZE.vaccinationHeaderToggleLabel,
-              fontWeight: AFP_FONT_WEIGHT.vaccinationHeaderToggleLabel,
-              color: "#173b69",
-            }}
-          >
-            Vaccination history available?
-          </Box>
-
-          <ToggleSwitch
-            checked={vaccination.available}
-            onChange={handleAvailabilityChange}
-            disabled={readOnly}
-            ariaLabel="Vaccination history available"
-          />
-        </Box>
       </Box>
-
-      {!vaccination.available ? (
-        <Box
-          component="div"
-          sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-            paddingLeft: "20px",
-            paddingRight: "20px",
-            paddingTop: "24px",
-            paddingBottom: "24px",
-            fontSize: AFP_FONT_SIZE.vaccinationHiddenNotice,
-            lineHeight: "20px",
-            color: "#718096",
-            "@media (min-width: 640px)": {
-              paddingLeft: "28px",
-              paddingRight: "28px",
-            },
-          })}
+      <Box
+        component="div"
+        sx={mergeAfpSx(AFP_BOX_SIZING_SX, AFP_SECTION_BODY_PADDING_SX)}
+      >
+        <Typography
+          sx={{
+            fontSize: AFP_FONT_SIZE.screeningGuidance,
+            color: "#52677e",
+            lineHeight: 1.6,
+          }}
         >
-          Vaccination history is currently marked as unavailable.
-        </Box>
-      ) : (
-        <>
-          <Box
-            component="div"
-            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-              display: "grid",
-              gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
-              columnGap: "40px",
-              paddingLeft: "20px",
-              paddingRight: "20px",
-              "@media (min-width: 640px)": {
-                paddingLeft: "28px",
-                paddingRight: "28px",
-              },
-              "@media (min-width: 1280px)": {
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              },
-            })}
-          >
-            {/* LEFT COLUMN: QUESTIONS 1, 2, 4 */}
-            <div>
-              {doseQuestions.map(({ number, label, field }) => {
-                const fieldId = `vaccinationHistory.${field}`;
-                return (
-                  <DoseQuestion
-                    key={field}
-                    number={number}
-                    label={label}
-                    fieldId={fieldId}
-                    value={vaccination[field]}
-                    onSourceChange={(value) =>
-                      updateDoseEntry(field, {
-                        recordSource: value,
-                      })
-                    }
-                    onDoseChange={(value) =>
-                      updateDoseEntry(field, {
-                        numberOfDoses: value,
-                      })
-                    }
-                    disabled={readOnly}
-                    sourceError={errors[`${fieldId}.recordSource`]}
-                    doseError={errors[`${fieldId}.numberOfDoses`]}
-                  />
-                );
-              })}
-            </div>
-
-            <Box
-              component="div"
-              sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-                "@media (min-width: 1280px)": { paddingTop: "88px" },
-              })}
-            >
-              {dateQuestions.map(({ number, label, field }) => {
-                const fieldId = `vaccinationHistory.${field}`;
-                return (
-                  <DateQuestion
-                    key={field}
-                    number={number}
-                    label={label}
-                    fieldId={fieldId}
-                    value={vaccination[field]}
-                    onChange={(value) => updateDate(field, value)}
-                    disabled={readOnly}
-                    error={errors[fieldId]}
-                  />
-                );
-              })}
-            </Box>
-          </Box>
-
-          {/* =================================================
-                QUESTION 6
-               ================================================= */}
-
-          <Box
-            component="div"
-            sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-              marginLeft: "20px",
-              marginRight: "20px",
-              marginBottom: "20px",
-              marginTop: "16px",
-              borderRadius: "8px",
-              border: "1px solid",
-              borderColor: "#d6e2ef",
-              backgroundColor: "#f1f6fc",
-              paddingLeft: "16px",
-              paddingRight: "16px",
-              paddingTop: "16px",
-              paddingBottom: "16px",
-              "@media (min-width: 640px)": {
-                marginLeft: "28px",
-                marginRight: "28px",
-                paddingLeft: "20px",
-                paddingRight: "20px",
-              },
-            })}
-          >
-            <Box
-              component="div"
-              sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-                display: "flex",
-                flexDirection: "column",
-                gap: "16px",
-                "@media (min-width: 1024px)": {
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  columnGap: "24px",
-                },
-              })}
-            >
-              {/* QUESTION + YES/NO/UNKNOWN */}
-              <ValidatedField
-                fieldId={q6FieldId}
-                error={q6Error}
-                sx={AFP_DATE_WRAPPER_SX}
-              >
-                <Box
-                  component="div"
-                  sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    "@media (min-width: 640px)": {
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: "12px",
-                    },
-                  })}
-                >
-                  <FieldLabel
-                    fieldId={q6FieldId}
-                    component="p"
-                    sx={{
-                      margin: "0px",
-                      fontSize: AFP_FONT_SIZE.vaccinationPostParalysisQuestion,
-                      fontWeight:
-                        AFP_FONT_WEIGHT.vaccinationPostParalysisQuestion,
-                      lineHeight: "20px",
-                      color: "#173b69",
-                    }}
-                  >
-                    6. Was OPV given after paralysis onset?
-                  </FieldLabel>
-
-                  <YesNoUnknownField
-                    value={vaccination.opvGivenAfterParalysis}
-                    onChange={updateOpvAfterParalysis}
-                    disabled={readOnly}
-                    ariaLabel="Was OPV given after paralysis onset?"
-                    error={Boolean(q6Error)}
-                    errorId={`${q6FieldId}-error`}
-                  />
-                </Box>
-              </ValidatedField>
-
-              {/* CONDITIONAL DATE */}
-              {vaccination.opvGivenAfterParalysis === "yes" && (
-                <ValidatedField
-                  fieldId={opvAfterDateFieldId}
-                  error={opvAfterDateError}
-                  sx={AFP_DATE_HELPER_SX}
-                >
-                  <Box
-                    component="div"
-                    sx={mergeAfpSx(AFP_BOX_SIZING_SX, {
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                      "@media (min-width: 640px)": {
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: "12px",
-                      },
-                    })}
-                  >
-                    <FieldLabel
-                      fieldId={opvAfterDateFieldId}
-                      sx={{
-                        fontSize:
-                          AFP_FONT_SIZE.vaccinationPostParalysisDateLabel,
-                        fontWeight:
-                          AFP_FONT_WEIGHT.vaccinationPostParalysisDateLabel,
-                        color: "#52677e",
-                      }}
-                    >
-                      Date of the OPV
-                    </FieldLabel>
-
-                    <Box
-                      component="div"
-                      sx={mergeAfpSx(
-                        AFP_BOX_SIZING_SX,
-                        mergeAfpSx(
-                          {
-                            width: "100%",
-                            minWidth: "0px",
-                            "@media (min-width: 640px)": {
-                              width: "190px",
-                              flexShrink: 0,
-                            },
-                          },
-                          opvAfterDateError
-                            ? {
-                                "& .MuiFormHelperText-root": {
-                                  display: "none",
-                                },
-                              }
-                            : {},
-                        ),
-                      )}
-                    >
-                      <DateField
-                        value={vaccination.opvAfterParalysisDate}
-                        onChange={(value) =>
-                          updateDate("opvAfterParalysisDate", value)
-                        }
-                        disabled={readOnly}
-                        noFuture
-                        ariaLabel="Date of OPV after paralysis onset"
-                        errorMessage={opvAfterDateError}
-                      />
-                    </Box>
-                  </Box>
-                </ValidatedField>
-              )}
-            </Box>
-          </Box>
-        </>
-      )}
+          This section will use the shared NDSS Vaccination History component
+          that was already developed. No vaccination inputs are duplicated in
+          this AFP-specific form.
+        </Typography>
+        <Typography
+          sx={{ mt: 1, fontSize: "0.78rem", color: "#64748b", lineHeight: 1.5 }}
+        >
+          AFP-specific handoff: OPV campaign and routine doses, last OPV date
+          before paralysis onset, IPV doses and last IPV date, and OPV given
+          after paralysis onset (with date when Yes).
+        </Typography>
+      </Box>
     </Box>
   );
 }
@@ -7611,92 +6972,6 @@ export interface SelectFieldOption {
   value: string;
   label: string;
 }
-interface SelectFieldProps {
-  value: string;
-  options: SelectFieldOption[];
-  onChange: (value: string) => void;
-  placeholder: string;
-  ariaLabel: string;
-  disabled?: boolean;
-  error?: boolean;
-  errorId?: string;
-}
-function SelectField({
-  value,
-  options,
-  onChange,
-  placeholder,
-  ariaLabel,
-  disabled = false,
-  error = false,
-  errorId,
-}: SelectFieldProps) {
-  const handleChange = (event: SelectChangeEvent<string>) => {
-    onChange(event.target.value);
-  };
-  return (
-    <FormControl fullWidth size="small" disabled={disabled} error={error}>
-      <Select
-        value={value}
-        onChange={handleChange}
-        displayEmpty
-        aria-describedby={error ? errorId : undefined}
-        inputProps={{
-          "aria-label": ariaLabel,
-          "aria-invalid": error || undefined,
-        }}
-        renderValue={(selected) => {
-          if (!selected) {
-            return (
-              <Box component="span" sx={{ color: "#94a3b8" }}>
-                {placeholder}
-              </Box>
-            );
-          }
-          const option = options.find((item) => item.value === selected);
-          return option?.label ?? selected;
-        }}
-        sx={{
-          minHeight: 38,
-          borderRadius: "8px",
-          backgroundColor: "#ffffff",
-          fontSize: AFP_FONT_SIZE.standardDropdown,
-          fontWeight: AFP_FONT_WEIGHT.standardDropdown,
-          "& .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#b9c8d8",
-          },
-          "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#8ca6c1",
-          },
-          "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#2563eb",
-          },
-          "&.Mui-error .MuiOutlinedInput-notchedOutline, &.Mui-error:hover .MuiOutlinedInput-notchedOutline, &.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline":
-            {
-              borderColor: "error.main",
-            },
-          "& .MuiSelect-select": {
-            py: "8px",
-          },
-        }}
-      >
-        <MenuItem value="" disabled>
-          {placeholder}
-        </MenuItem>
-
-        {options.map((option) => (
-          <MenuItem
-            key={option.value}
-            value={option.value}
-            sx={AFP_DROPDOWN_OPTION_SX}
-          >
-            {option.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
-}
 // ===== Merged source: ToggleSwitch(4).tsx =====
 interface ToggleSwitchProps {
   checked: boolean;
@@ -7770,7 +7045,6 @@ function isAFPFieldRequired(fieldId: string, data: AFPFormData): boolean {
   if (AFP_REQUIRED_ALWAYS.has(fieldId)) return true;
   if (fieldId.startsWith("clinicalExamination.")) return true;
   const signs = data.signsSymptoms;
-  const vaccination = data.vaccinationHistory;
   const travel = data.travelHistory;
   // ORI is a separate form and is not part of AFP investigation state.
   switch (fieldId) {
@@ -7781,20 +7055,6 @@ function isAFPFieldRequired(fieldId: string, data: AFPFormData): boolean {
         signs.childAtHealthFacility === "yes" &&
         signs.healthFacility.selectedFacilityOption === AFP_OTHER_FACILITY_VALUE
       );
-    case "vaccinationHistory.lastOpvDoseBeforeParalysisDate":
-      return (
-        vaccination.available &&
-        ((vaccination.opvCampaignDoses.numberOfDoses ?? 0) > 0 ||
-          (vaccination.opvRoutineDoses.numberOfDoses ?? 0) > 0)
-      );
-    case "vaccinationHistory.lastIpvDoseBeforeParalysisDate":
-      return (
-        vaccination.available && (vaccination.ipvDoses.numberOfDoses ?? 0) > 0
-      );
-    case "vaccinationHistory.opvAfterParalysisDate":
-      return (
-        vaccination.available && vaccination.opvGivenAfterParalysis === "yes"
-      );
     case "travelHistory.notificationDate":
       return (
         travel.travelOutsideAreaLast30Days && travel.notifiedToConcernedDsfpSimo
@@ -7802,13 +7062,7 @@ function isAFPFieldRequired(fieldId: string, data: AFPFormData): boolean {
     case "previousHealthcareContacts.suspectedDiagnosis":
       return true;
     default:
-      return (
-        vaccination.available &&
-        (/^vaccinationHistory\.(opvCampaignDoses|opvRoutineDoses|ipvDoses)\.(recordSource|numberOfDoses)$/.test(
-          fieldId,
-        ) ||
-          fieldId === "vaccinationHistory.opvGivenAfterParalysis")
-      );
+      return false;
   }
 }
 function isAFPORIFieldRequired(fieldId: string, data: AFPORIFormData): boolean {
