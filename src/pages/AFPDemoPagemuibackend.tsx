@@ -51,6 +51,11 @@ import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import FlightOutlinedIcon from "@mui/icons-material/FlightOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
+import HealingOutlinedIcon from "@mui/icons-material/HealingOutlined";
+import MedicalServicesOutlinedIcon from "@mui/icons-material/MedicalServicesOutlined";
+import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
+import VaccinesOutlinedIcon from "@mui/icons-material/VaccinesOutlined";
 
 import type { SxProps, Theme } from "@mui/material/styles";
 
@@ -67,6 +72,16 @@ const AFP_HEADING_RESET_SX: SxProps<Theme> = {
   fontWeight: "inherit",
 };
 const AFP_PARAGRAPH_RESET_SX: SxProps<Theme> = { margin: 0 };
+// Presentation-only icons: heading layout and text styles remain unchanged.
+const AFP_HEADING_ICON_SX: SxProps<Theme> = {
+  display: "inline-flex",
+  alignItems: "center",
+  verticalAlign: "middle",
+  marginRight: "8px",
+  lineHeight: 1,
+  color: "#1752a0",
+  "& .MuiSvgIcon-root": { fontSize: "20px" },
+};
 export const AFP_FONT_SIZE = {
   // Form & common headings
   submitButton: "0.85rem",
@@ -381,9 +396,11 @@ const AFP_DATE_HELPER_SX: SxProps<Theme> = {
 function AFPPlainSectionHeader({
   title,
   sx = AFP_SECTION_HEADER_SX,
+  icon,
 }: {
   title: string;
   sx?: SxProps<Theme>;
+  icon?: ReactNode;
 }) {
   return (
     <Box component="div" sx={mergeAfpSx(AFP_BOX_SIZING_SX, sx)}>
@@ -391,6 +408,11 @@ function AFPPlainSectionHeader({
         component="h2"
         sx={mergeAfpSx(AFP_HEADING_RESET_SX, AFP_SECTION_TITLE_SX)}
       >
+        {icon && (
+          <Box component="span" aria-hidden="true" sx={AFP_HEADING_ICON_SX}>
+            {icon}
+          </Box>
+        )}
         {title}
       </Box>
     </Box>
@@ -2368,6 +2390,7 @@ function AdditionalInformationSection() {
       {/* SECTION HEADER */}
       <AFPPlainSectionHeader
         title="Outbreak response immunization (ORI)"
+        icon={<VaccinesOutlinedIcon />}
         sx={AFP_SECTION_HEADER_SX}
       />
 
@@ -2645,6 +2668,7 @@ function ClinicalExaminationSection() {
       {/* SECTION HEADER */}
       <AFPPlainSectionHeader
         title="Clinical Examination"
+        icon={<MedicalServicesOutlinedIcon />}
         sx={AFP_SECTION_HEADER_SX}
       />
 
@@ -2941,6 +2965,7 @@ function ClinicalInformationSection() {
       {/* SECTION HEADER */}
       <AFPPlainSectionHeader
         title="Clinical Information"
+        icon={<AssignmentOutlinedIcon />}
         sx={AFP_CLINICAL_HEADER_SX}
       />
 
@@ -4028,6 +4053,9 @@ function PreviousHealthcareContactsSection({
             color: "#173b69",
           })}
         >
+          <Box component="span" aria-hidden="true" sx={AFP_HEADING_ICON_SX}>
+            <HistoryOutlinedIcon />
+          </Box>
           History of Previous Contacts with Health Care Providers After Date of
           Paralysis Onset
           <Typography
@@ -5384,6 +5412,7 @@ function SignsSymptomsSection({ facilityOptions }: SignsSymptomsSectionProps) {
       {/* SECTION HEADER */}
       <AFPPlainSectionHeader
         title="Signs / Symptoms"
+        icon={<HealingOutlinedIcon />}
         sx={AFP_CLINICAL_HEADER_SX}
       />
 
@@ -5974,7 +6003,12 @@ function TravelHistorySection() {
             },
           })}
         >
-          Travel history details are currently hidden.
+          Here you need to provide details about the patient's travel history
+          resuasable components. However, for AFP specific, need to include the
+          following information: whether they have been notified to the
+          concerned DSFP or SIMO for additional cases and ORI. Please toggle on
+          first to see what to fill in. Ensure that all relevant information is
+          accurately recorded.
         </Box>
       ) : (
         <Box
@@ -7419,6 +7453,9 @@ export function AFPORIStandalonePage() {
       <GlobalStyles styles={{ body: { margin: 0 } }} />
       <Box sx={{ marginBottom: "24px" }}>
         <Typography component="h1" sx={AFP_PAGE_TITLE_SX}>
+          <Box component="span" aria-hidden="true" sx={AFP_HEADING_ICON_SX}>
+            <VaccinesOutlinedIcon />
+          </Box>
           Outbreak response immunization (ORI)
         </Typography>
       </Box>
